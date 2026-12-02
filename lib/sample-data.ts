@@ -8,9 +8,9 @@ export const sampleEvents: PubEvent[] = [
     time: "2PM to 2AM",
     location: "Palm Ridge Ext 10, Open Space",
     description:
-      "Pastel colours theme. Tickets sold at the venue and Computicket.",
+      "Tickets sold at the venue, Computickets and walk'ins at the pub prior the event",
     image: "/events/mzansi-lifestyle.jpg",
-    entryFee: "R150",
+    entryFee: "150",
   },
 ];
 

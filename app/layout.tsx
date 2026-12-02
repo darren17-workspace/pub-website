@@ -16,6 +16,7 @@ const poppins = Poppins({
 const playfair = Playfair_Display({
   subsets: ["latin"],
   weight: ["600", "700", "800"],
+  style: ["normal", "italic"], // the hero's rotating word is italic
   variable: "--font-playfair",
 });
 
@@ -30,7 +31,7 @@ export const metadata: Metadata = {
     default: "Mzansi Kwa Bobo's Pub | Drinks and Events",
     template: "%s | Mzansi Kwa Bobo's Pub",
   },
-  description: "Browse our drinks and upcoming events.",
+  description: "Good vibes, cold drinks and live music. See what's on and what we pour.",
 };
 
 export default function RootLayout({

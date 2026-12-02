@@ -32,12 +32,15 @@ export default async function Home() {
     .filter((tile) => tile.count > 0);
 
   return (
-    <>
+    <main>
       <Hero />
 
-      <Suspense fallback={<EventsFallback />}>
-        <EventsSection />
-      </Suspense>
+      {/* Target for the hero's scroll arrow */}
+      <div id="events">
+        <Suspense fallback={<EventsFallback />}>
+          <EventsSection />
+        </Suspense>
+      </div>
 
       <div className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
         <section aria-labelledby="categories-heading" className="mt-14">
@@ -60,6 +63,6 @@ export default async function Home() {
 
         <SpecialsRow />
       </div>
-    </>
+    </main>
   );
 }

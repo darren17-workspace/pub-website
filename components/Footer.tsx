@@ -12,7 +12,7 @@ export default function Footer() {
   const phoneDigits = site.phone.replace(/[^\d+]/g, "");
 
   return (
-    <footer className="mt-16 bg-forest text-cream">
+    <footer className="border-t border-white/15 bg-gradient-to-br from-[#5e5a67] to-[#46424f] text-white">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:px-6 md:grid-cols-3">
         <div>
           <p className="font-serif text-2xl text-gold">{site.name}</p>

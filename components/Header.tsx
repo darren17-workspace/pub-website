@@ -2,14 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import NavLinks from "./NavLinks";
 import OutlineButton from "./OutlineButton";
-
-const links = [
-  { href: "/", label: "Home" },
-  { href: "/events", label: "Events" },
-  { href: "/drinks", label: "Drinks" },
-  { href: "/contact", label: "Contact" },
-];
 
 export default function Header() {
   const [open, setOpen] = useState(false);
@@ -19,38 +13,40 @@ export default function Header() {
     function onScroll() {
       setScrolled(window.scrollY > 20);
     }
-    onScroll(); // check once on load, in case the page opens already scrolled
+    onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  // Close the mobile menu with Escape
+  useEffect(() => {
+    if (!open) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setOpen(false);
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
   return (
     <header className="sticky top-0 z-50 text-white">
       <div
-        className={`relative overflow-hidden bg-forest transition-all duration-300 motion-reduce:transition-none ${
+        className={`relative overflow-hidden transition-[margin,transform,border-radius,box-shadow,background-color] duration-300 motion-reduce:transition-none ${
           scrolled
-            ? "mx-3 translate-y-3 rounded-2xl shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12),0_12px_32px_-12px_rgba(46,107,58,0.6)] sm:mx-6"
-            : "mx-0 translate-y-0 rounded-none"
+            ? "mx-3 translate-y-3 rounded-2xl border border-white/15 bg-ink/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_12px_32px_-12px_rgba(0,0,0,0.7)] backdrop-blur-md backdrop-saturate-150 sm:mx-6"
+            : "mx-0 translate-y-0 rounded-none border-b border-white/10 bg-ink"
         }`}
       >
         <div className="relative mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
           <Link
             href="/"
-            className="text-xl font-extrabold tracking-wide text-gold"
+            className="font-serif text-2xl font-bold tracking-wide text-silver"
           >
             Mzansi Lifestyle
           </Link>
 
-          <nav className="hidden items-center gap-8 md:flex">
-            {links.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className="text-sm font-semibold transition hover:text-gold"
-              >
-                {link.label}
-              </Link>
-            ))}
+          <nav className="hidden items-center gap-8 md:flex" aria-label="Main">
+            <NavLinks variant="desktop" />
           </nav>
 
           <div className="hidden md:block">
@@ -62,25 +58,27 @@ export default function Header() {
             onClick={() => setOpen(!open)}
             aria-label="Toggle menu"
             aria-expanded={open}
+            aria-controls="mobile-menu"
           >
             {open ? "✕" : "☰"}
           </button>
         </div>
 
-        {open && (
-          <nav className="relative flex flex-col gap-4 border-t border-white/10 px-6 py-4 md:hidden">
-            {links.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                onClick={() => setOpen(false)}
-                className="font-semibold hover:text-gold"
-              >
-                {link.label}
-              </Link>
-            ))}
+        {/* Mobile menu: slides open */}
+        <div
+          id="mobile-menu"
+          inert={!open}
+          className={`grid transition-[grid-template-rows] duration-300 motion-reduce:transition-none md:hidden ${
+            open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
+          }`}
+        >
+          <nav aria-label="Mobile" className="min-h-0 overflow-hidden px-6">
+            <div className="flex flex-col gap-4 border-t border-white/10 py-4">
+              <NavLinks variant="mobile" onNavigate={() => setOpen(false)} />
+              <OutlineButton href="/events">Upcoming Events</OutlineButton>
+            </div>
           </nav>
-        )}
+        </div>
       </div>
     </header>
   );
