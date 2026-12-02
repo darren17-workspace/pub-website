@@ -1,5 +1,7 @@
 import { connection } from "next/server";
-import { PubEvent } from "./types";
+import type { PubEvent, Product } from "./types";
+import { sampleEvents, sampleProducts } from "./sample-data";
+import { categories } from "./categories";
 
 // Today's date as YYYY-MM-DD in South African time
 function today(): string {
@@ -7,6 +9,8 @@ function today(): string {
     timeZone: "Africa/Johannesburg",
   });
 }
+
+// ---------- Events ----------
 
 // All events that have not passed yet, soonest first
 export async function getEvents(): Promise<PubEvent[]> {
@@ -24,16 +28,33 @@ export async function getEventById(id: string): Promise<PubEvent | undefined> {
   return sampleEvents.find((event) => event.id === id);
 }
 
-export const sampleEvents: PubEvent[] = [
-  {
-    id: "mzansi-lifestyle",
-    title: "Mzansi Lifestyle (3rd Annual Event)",
-    date: "2026-12-05",
-    time: "2PM to 2AM",
-    location: "Palm Ridge Ext 10, Open Space",
-    description:
-      "Pastel colours theme. Tickets sold at the venue and Computicket.",
-    image: "/events/mzansi-lifestyle.jpg",
-    entryFee: "150",
-  },
-];
+// ---------- Products ----------
+
+export async function getProducts(): Promise<Product[]> {
+  return sampleProducts;
+}
+
+export async function getProductsByCategory(slug: string): Promise<Product[]> {
+  return sampleProducts.filter((p) => p.category === slug);
+}
+
+export async function getProductById(id: string): Promise<Product | undefined> {
+  return sampleProducts.find((p) => p.id === id);
+}
+
+export async function getSpecialProducts(): Promise<Product[]> {
+  return sampleProducts.filter((p) => p.inStock && p.special);
+}
+
+export async function searchProducts(query: string): Promise<Product[]> {
+  const cleaned = query.replace(/\s+/g, " ").trim().toLowerCase().slice(0, 50);
+  if (!cleaned) return [];
+
+  const words = cleaned.split(" ");
+
+  return sampleProducts.filter((p) => {
+    const categoryName = categories.find((c) => c.slug === p.category)?.name ?? "";
+    const text = `${p.name} ${p.size} ${categoryName}`.toLowerCase();
+    return words.every((word) => text.includes(word));
+  });
+}

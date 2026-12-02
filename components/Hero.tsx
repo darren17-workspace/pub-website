@@ -7,7 +7,7 @@ export default function Hero() {
 
       <div className="relative z-10 max-w-4xl pb-24">
         <p className="mb-4 text-sm font-semibold uppercase tracking-[0.3em] text-bark">
-          Kwa Bobo Mzansi Lifestyle
+           Mzansi kwa Bobo's Pub
         </p>
         <h1 className="font-serif text-5xl font-extrabold uppercase leading-none text-forest md:text-7xl">
           Good Drinks

@@ -1,7 +1,7 @@
 export type Product = {
   id: string;
   name: string;
-  category: string;
+  category: string; // matches a Category slug
   size: string;
   price: number; // required
   special?: string; // optional
@@ -17,5 +17,10 @@ export type PubEvent = {
   location?: string; // optional, e.g. "Palm Ridge Ext 10, Open Space"
   description: string;
   image: string;
-  entryFee?: string; // optional
+  entryFee?: string; // optional text, e.g. "R150"
+};
+
+export type Category = {
+  slug: string;
+  name: string;
 };

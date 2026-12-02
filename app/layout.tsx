@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Poppins, Playfair_Display, Dancing_Script } from "next/font/google";
 import Header from "@/components/Header";
+import Footer from "@/components/Footer";
+import BackToTop from "@/components/BackToTop";
+import AgeGate from "@/components/AgeGate";
 import "./globals.css";
 
 const poppins = Poppins({
@@ -22,7 +26,10 @@ const dancing = Dancing_Script({
 });
 
 export const metadata: Metadata = {
-  title: "Pub Name | Drinks and Events",
+  title: {
+    default: "Mzansi Kwa Bobo's Pub | Drinks and Events",
+    template: "%s | Mzansi Kwa Bobo's Pub",
+  },
   description: "Browse our drinks and upcoming events.",
 };
 
@@ -34,10 +41,15 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body
-        className={`${poppins.variable} ${playfair.variable} ${dancing.variable} font-sans antialiased`}
+        className={`${poppins.variable} ${playfair.variable} ${dancing.variable} flex min-h-screen flex-col font-sans antialiased`}
       >
         <Header />
-        <main>{children}</main>
+        <div className="flex-1">{children}</div>
+        <Footer />
+        <BackToTop />
+        <Suspense fallback={null}>
+          <AgeGate />
+        </Suspense>
       </body>
     </html>
   );
