@@ -1,9 +1,8 @@
 import { Suspense } from "react";
 import EventsSection from "@/components/EventsSection";
 import Hero from "@/components/Hero";
-import CategoryTile from "@/components/CategoryTile";
+import DrinksSection from "@/components/DrinksSection";
 import SpecialsRow from "@/components/SpecialsRow";
-import { categories } from "@/lib/categories";
 import { getProducts } from "@/lib/data";
 
 function EventsFallback() {
@@ -23,44 +22,19 @@ function EventsFallback() {
 export default async function Home() {
   const products = await getProducts();
 
-  // One tile per category, skipping categories with no products
-  const tiles = categories
-    .map((category) => ({
-      category,
-      count: products.filter((p) => p.category === category.slug).length,
-    }))
-    .filter((tile) => tile.count > 0);
-
   return (
     <main>
       <Hero />
 
-      {/* Target for the hero's scroll arrow */}
       <div id="events">
         <Suspense fallback={<EventsFallback />}>
           <EventsSection />
         </Suspense>
       </div>
 
-      <div className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
-        <section aria-labelledby="categories-heading" className="mt-14">
-          <h2
-            id="categories-heading"
-            className="mb-4 font-serif text-3xl text-forest"
-          >
-            Shop by category
-          </h2>
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-            {tiles.map(({ category, count }) => (
-              <CategoryTile
-                key={category.slug}
-                category={category}
-                count={count}
-              />
-            ))}
-          </div>
-        </section>
+      <DrinksSection products={products} />
 
+      <div className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
         <SpecialsRow />
       </div>
     </main>
