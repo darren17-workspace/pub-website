@@ -10,6 +10,7 @@ import {
   getProductsByCategory,
 } from "@/lib/data";
 import { formatPrice } from "@/lib/format";
+import AddToCartButton from "@/components/AddToCartButton";
 
 type Props = {
   params: Promise<{ category: string; id: string }>;
@@ -100,6 +101,14 @@ export default async function ProductPage({ params }: Props) {
           >
             {product.inStock ? "In stock" : "Out of stock"}
           </p>
+
+         <div className="mt-6 max-w-xs">
+            <AddToCartButton
+              productId={product.id}
+              productName={product.name}
+              available={product.inStock && priceText !== ""}
+            />
+          </div>
 
           <p className="mt-6 text-sm text-bark">
             Visit us in store to buy. Prices and stock can change.

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import NavLinks from "./NavLinks";
 import OutlineButton from "./OutlineButton";
+import CartLink from "./CartLink";
 
 export default function Header() {
   const [open, setOpen] = useState(false);
@@ -49,19 +50,25 @@ export default function Header() {
             <NavLinks variant="desktop" />
           </nav>
 
-          <div className="hidden md:block">
-            <OutlineButton href="/events">Upcoming Events</OutlineButton>
+          {/* Desktop: cart icon next to the Sign in / Register button */}
+          <div className="hidden items-center gap-4 md:flex">
+            <CartLink />
+            <OutlineButton href="/login">Sign in / Register</OutlineButton>
           </div>
 
-          <button
-            className="text-2xl md:hidden"
-            onClick={() => setOpen(!open)}
-            aria-label="Toggle menu"
-            aria-expanded={open}
-            aria-controls="mobile-menu"
-          >
-            {open ? "✕" : "☰"}
-          </button>
+          {/* Mobile: cart icon stays visible beside the menu button */}
+          <div className="flex items-center gap-2 md:hidden">
+            <CartLink />
+            <button
+              className="text-2xl"
+              onClick={() => setOpen(!open)}
+              aria-label="Toggle menu"
+              aria-expanded={open}
+              aria-controls="mobile-menu"
+            >
+              {open ? "✕" : "☰"}
+            </button>
+          </div>
         </div>
 
         {/* Mobile menu: slides open */}
@@ -75,7 +82,7 @@ export default function Header() {
           <nav aria-label="Mobile" className="min-h-0 overflow-hidden px-6">
             <div className="flex flex-col gap-4 border-t border-white/10 py-4">
               <NavLinks variant="mobile" onNavigate={() => setOpen(false)} />
-              <OutlineButton href="/events">Upcoming Events</OutlineButton>
+              <OutlineButton href="/login">Sign in / Register</OutlineButton>
             </div>
           </nav>
         </div>

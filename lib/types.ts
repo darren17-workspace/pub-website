@@ -3,7 +3,7 @@ export type Product = {
   name: string;
   category: string; // matches a Category slug
   size: string;
-  price: number; // required
+  price: number; // in cents, e.g. 22999 = R229.99
   special?: string; // optional
   image: string;
   inStock: boolean;

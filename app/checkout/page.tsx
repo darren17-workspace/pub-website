@@ -1,0 +1,22 @@
+import type { Metadata } from "next";
+import CheckoutForm from "@/components/CheckoutForm";
+import { getProducts } from "@/lib/data";
+
+export const metadata: Metadata = {
+  title: "Checkout",
+  description: "Enter your delivery details to order your drinks.",
+  robots: { index: false },
+};
+
+export default async function CheckoutPage() {
+  // Today's product list. The cart itself lives in the customer's browser,
+  // so the form needs this list to look up names and prices.
+  const products = await getProducts();
+
+  return (
+    <main className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
+      <h1 className="font-serif text-4xl text-forest">Checkout</h1>
+      <CheckoutForm products={products} />
+    </main>
+  );
+}

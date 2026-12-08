@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { Product } from "@/lib/types";
 import { formatPrice } from "@/lib/format";
+import AddToCartButton from "@/components/AddToCartButton";
 
 type ProductCardProps = {
   product: Product;
@@ -13,13 +14,17 @@ export default function ProductCard({ product, fluid = false }: ProductCardProps
   const priceText = formatPrice(price);
 
   return (
-    <Link
-      href={`/drinks/${category}/${id}`}
-      className={`group block rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest ${
+    // The card is no longer one big link: the image and name link to the
+    // product page, and the cart button sits outside the link.
+    <article
+      className={`relative flex flex-col overflow-hidden rounded-xl border border-gold/40 bg-cream shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${
         fluid ? "w-full" : "w-44 shrink-0 sm:w-52"
       }`}
     >
-      <article className="relative flex h-full flex-col overflow-hidden rounded-xl border border-gold/40 bg-cream shadow-sm transition group-hover:-translate-y-0.5 group-hover:shadow-md">
+      <Link
+        href={`/drinks/${category}/${id}`}
+        className="flex flex-1 flex-col focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-forest"
+      >
         <div className="relative aspect-square bg-white">
           <Image
             src={image}
@@ -42,16 +47,24 @@ export default function ProductCard({ product, fluid = false }: ProductCardProps
           )}
         </div>
 
-        <div className="flex flex-1 flex-col gap-1 p-3">
+        <div className="flex flex-col gap-1 px-3 pt-3">
           <h3 className="line-clamp-2 text-sm font-semibold leading-snug text-forest">
             {name}
           </h3>
           <p className="text-xs text-bark">{size}</p>
-          <p className="mt-auto pt-2 text-base font-bold text-ink">
-            {priceText || "Ask in store"}
-          </p>
         </div>
-      </article>
-    </Link>
+      </Link>
+
+      <div className="flex flex-col gap-2 p-3 pt-2">
+        <p className="text-base font-bold text-ink">
+          {priceText || "Ask in store"}
+        </p>
+        <AddToCartButton
+          productId={id}
+          productName={name}
+          available={inStock && priceText !== ""}
+        />
+      </div>
+    </article>
   );
 }
