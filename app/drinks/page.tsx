@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import CategoryGrid from "@/components/CategoryGrid";
+import DrinksNav from "@/components/DrinksNav";
 import PageBanner from "@/components/PageBanner";
 import { getProducts } from "@/lib/data";
 
 export const metadata: Metadata = {
   title: "Drinks",
-  description: "Browse whisky, vodka, brandy, gin, beer, cider and wine, with prices.",
+  description: "Whisky, vodka, brandy, gin, beer, cider and wine, with prices.",
 };
 
 export default async function DrinksPage() {
@@ -16,9 +17,10 @@ export default async function DrinksPage() {
       <PageBanner
         eyebrow="The Bar"
         title="Our Drinks"
-        subtitle="Choose a category to see every bottle and its price."
+        subtitle="Pick a type of drink, then choose your brand."
       />
-      <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+      <DrinksNav />
+      <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
         <CategoryGrid products={products} />
       </section>
     </main>

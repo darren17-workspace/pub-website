@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import DrinkCard from "@/components/DrinkCard";
+import { Suspense } from "react";
+import BrandTile from "@/components/BrandTile";
+import DrinksNav from "@/components/DrinksNav";
 import PageBanner from "@/components/PageBanner";
+import { getBrandsInCategory } from "@/lib/brands";
 import { categories } from "@/lib/categories";
-import { categoryInfo } from "@/lib/category-info";
 import { getProductsByCategory } from "@/lib/data";
 
 type Props = { params: Promise<{ category: string }> };
@@ -19,66 +21,66 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: found ? found.name : "Drinks" };
 }
 
-export default async function CategoryPage({ params }: Props) {
+function CategorySkeleton() {
+  return (
+    <main>
+      <div className="h-64 animate-pulse bg-ink sm:h-80" />
+      <div className="h-[69px] border-b border-black/10 bg-white" />
+      <div className="mx-auto grid max-w-6xl grid-cols-2 gap-5 px-4 py-14 sm:grid-cols-3 sm:px-6 lg:grid-cols-4">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <div key={i} className="aspect-[16/10] animate-pulse rounded-2xl bg-ink/80" />
+        ))}
+      </div>
+    </main>
+  );
+}
+
+async function CategoryContent({ params }: Props) {
   const { category: slug } = await params;
   const category = categories.find((c) => c.slug === slug);
   if (!category) notFound();
 
   const products = await getProductsByCategory(slug);
-  // In stock first, then cheapest first
-  const sorted = [...products].sort(
-    (a, b) => Number(b.inStock) - Number(a.inStock) || a.price - b.price,
-  );
+  const brandList = getBrandsInCategory(products);
 
   return (
     <main>
       <PageBanner
         eyebrow="Drinks"
         title={category.name}
-        subtitle={categoryInfo[slug]}
+        subtitle="Choose a brand to see what's available."
       >
         <Link href="/drinks" className="mb-6 inline-block text-sm text-white/70 transition hover:text-gold">
           ← All drinks
         </Link>
       </PageBanner>
 
-      {/* Jump between categories */}
-      <nav aria-label="Drink categories" className="border-b border-black/10 bg-white">
-        <ul className="mx-auto flex max-w-6xl gap-2 overflow-x-auto px-4 py-4 sm:px-6">
-          {categories.map((c) => {
-            const active = c.slug === slug;
-            return (
-              <li key={c.slug} className="shrink-0">
-                <Link
-                  href={`/drinks/${c.slug}`}
-                  aria-current={active ? "page" : undefined}
-                  className={`block rounded-full border px-4 py-2 text-sm font-semibold transition ${
-                    active
-                      ? "border-slate-glass bg-slate-glass text-white"
-                      : "border-gold/50 text-forest hover:border-slate-glass hover:bg-slate-glass hover:text-white"
-                  }`}
-                >
-                  {c.name}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
+      <DrinksNav active={slug} />
 
-      <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-        {sorted.length === 0 ? (
-          <p className="py-16 text-center text-black/60">
-            Nothing here yet. Check back soon.
-          </p>
+      <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+        {brandList.length === 0 ? (
+          <p className="py-16 text-center text-black/60">Nothing here yet. Check back soon.</p>
         ) : (
-          <div className="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-4">
-            {sorted.map((product) => (
-              <DrinkCard key={product.id} product={product} />
+          <div className="flex flex-wrap justify-center gap-5">
+            {brandList.map(({ brand, count }) => (
+              <div
+                key={brand.slug}
+                className="flex w-[calc(50%-0.625rem)] sm:w-[calc(33.333%-0.834rem)] lg:w-[calc(25%-0.9375rem)]"
+              >
+                <BrandTile brand={brand} categorySlug={slug} count={count} />
+              </div>
             ))}
           </div>
         )}
       </section>
     </main>
+  );
+}
+
+export default function CategoryPage({ params }: Props) {
+  return (
+    <Suspense fallback={<CategorySkeleton />}>
+      <CategoryContent params={params} />
+    </Suspense>
   );
 }

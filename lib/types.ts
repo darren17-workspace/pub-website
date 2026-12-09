@@ -7,6 +7,7 @@ export type Product = {
   special?: string; // optional
   image: string;
   inStock: boolean;
+  brand: string;
 };
 
 export type PubEvent = {
