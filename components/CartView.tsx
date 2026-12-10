@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useSyncExternalStore } from "react";
 import { useCart } from "@/lib/cart";
+import { useAuth } from "@/lib/useAuth";
 import { formatPrice } from "@/lib/format";
 import type { Product } from "@/lib/types";
 import OutlineButton from "@/components/OutlineButton";
@@ -13,6 +14,7 @@ const noopSubscribe = () => () => {};
 
 export default function CartView({ products }: { products: Product[] }) {
   const { lines, setQty, remove } = useCart();
+  const auth = useAuth();
 
   // false while the server renders, true once the browser has taken over.
   // This stops the page flashing "empty" before the saved cart is read.
@@ -218,13 +220,35 @@ export default function CartView({ products }: { products: Product[] }) {
           >
             Remove unavailable items to continue
           </button>
-        ) : (
+        ) : auth.status === "signedIn" ? (
           <Link
             href="/checkout"
             className="mt-5 block w-full rounded-lg bg-forest px-3 py-3 text-center text-sm font-semibold text-cream transition hover:bg-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
           >
             Go to checkout
           </Link>
+        ) : auth.status === "signedOut" ? (
+          <>
+            <Link
+              href="/login?next=/checkout"
+              className="mt-5 block w-full rounded-lg bg-forest px-3 py-3 text-center text-sm font-semibold text-cream transition hover:bg-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
+            >
+              Sign in to checkout
+            </Link>
+            <p className="mt-2 text-xs text-bark">
+              You need an account to order alcohol. Your cart will still be here
+              after you sign in.
+            </p>
+          </>
+        ) : (
+          <button
+            type="button"
+            disabled
+            aria-busy="true"
+            className="mt-5 w-full cursor-not-allowed rounded-lg bg-ink/15 px-3 py-3 text-sm font-semibold text-ink/50"
+          >
+            Checking sign-in...
+          </button>
         )}
 
         <Link

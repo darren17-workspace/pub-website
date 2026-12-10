@@ -1,14 +1,27 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import NavLinks from "./NavLinks";
-import OutlineButton from "./OutlineButton";
 import CartLink from "./CartLink";
+import AuthButton from "./AuthButton";
+import ProfileDrawer from "./ProfileDrawer";
+import { useAuth } from "@/lib/useAuth";
 
 export default function Header() {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const auth = useAuth();
+
+  // Panel is only ever open for a signed-in person
+  const drawerOpen = profileOpen && auth.status === "signedIn";
+
+  const openProfile = useCallback(() => {
+    setOpen(false); // close the mobile menu first
+    setProfileOpen(true);
+  }, []);
+  const closeProfile = useCallback(() => setProfileOpen(false), []);
 
   useEffect(() => {
     function onScroll() {
@@ -50,10 +63,10 @@ export default function Header() {
             <NavLinks variant="desktop" />
           </nav>
 
-          {/* Desktop: cart icon next to the Sign in / Register button */}
+          {/* Desktop: cart icon next to the sign-in / name button */}
           <div className="hidden items-center gap-4 md:flex">
             <CartLink />
-            <OutlineButton href="/login">Sign in / Register</OutlineButton>
+            <AuthButton auth={auth} expanded={drawerOpen} onOpenProfile={openProfile} />
           </div>
 
           {/* Mobile: cart icon stays visible beside the menu button */}
@@ -82,11 +95,16 @@ export default function Header() {
           <nav aria-label="Mobile" className="min-h-0 overflow-hidden px-6">
             <div className="flex flex-col gap-4 border-t border-white/10 py-4">
               <NavLinks variant="mobile" onNavigate={() => setOpen(false)} />
-              <OutlineButton href="/login">Sign in / Register</OutlineButton>
+              <AuthButton auth={auth} expanded={drawerOpen} onOpenProfile={openProfile} />
             </div>
           </nav>
         </div>
       </div>
+
+      {/* Outside the bar above, so its overflow and blur effects can't clip it */}
+      {auth.status === "signedIn" && (
+        <ProfileDrawer open={drawerOpen} user={auth} onClose={closeProfile} />
+      )}
     </header>
   );
 }

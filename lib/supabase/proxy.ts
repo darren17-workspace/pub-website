@@ -2,6 +2,15 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
+// Pages that need someone signed in.
+// NOTE: "/admin" only checks "signed in". Whether the person is the owner
+// (role = 'admin') must be checked inside the admin pages themselves.
+const PROTECTED = ["/checkout", "/account", "/admin"];
+
+function isProtected(pathname: string): boolean {
+  return PROTECTED.some((base) => pathname === base || pathname.startsWith(`${base}/`));
+}
+
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
 
@@ -26,7 +35,24 @@ export async function updateSession(request: NextRequest) {
 
   // Verifies the session and refreshes it if it is close to expiring.
   // Do not put any other code between createServerClient and this line.
-  await supabase.auth.getClaims();
+  const { data } = await supabase.auth.getClaims();
+  const signedIn = !!data?.claims;
+
+  const { pathname, search } = request.nextUrl;
+
+  // Signed-out visitors can't open protected pages: send them to log in,
+  // and bring them back here afterwards
+  if (!signedIn && isProtected(pathname)) {
+    const loginUrl = request.nextUrl.clone();
+    loginUrl.pathname = "/login";
+    loginUrl.search = "";
+    loginUrl.searchParams.set("next", `${pathname}${search}`);
+
+    const redirectResponse = NextResponse.redirect(loginUrl);
+    // Keep any refreshed session cookies, or people can be signed out by mistake
+    supabaseResponse.cookies.getAll().forEach((cookie) => redirectResponse.cookies.set(cookie));
+    return redirectResponse;
+  }
 
   // Always return this exact response object, or cookies are lost
   return supabaseResponse;

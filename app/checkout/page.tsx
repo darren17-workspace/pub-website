@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import CheckoutForm from "@/components/CheckoutForm";
 import { getProducts } from "@/lib/data";
+import { requireUser } from "@/lib/auth/requireUser";
 
 export const metadata: Metadata = {
   title: "Checkout",
@@ -9,6 +10,9 @@ export const metadata: Metadata = {
 };
 
 export default async function CheckoutPage() {
+  // Second lock: signed-out visitors are sent to log in
+  await requireUser("/checkout");
+
   // Today's product list. The cart itself lives in the customer's browser,
   // so the form needs this list to look up names and prices.
   const products = await getProducts();
