@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useSyncExternalStore } from "react";
 import { useCart } from "@/lib/cart";
@@ -8,6 +7,7 @@ import { useAuth } from "@/lib/useAuth";
 import { formatPrice } from "@/lib/format";
 import type { Product } from "@/lib/types";
 import OutlineButton from "@/components/OutlineButton";
+import ProductImage from "@/components/ProductImage";
 
 // Used to find out when we're running in the browser (not on the server)
 const noopSubscribe = () => () => {};
@@ -93,10 +93,9 @@ export default function CartView({ products }: { products: Product[] }) {
             >
               <div className="relative h-24 w-20 shrink-0 rounded-lg bg-white sm:h-28 sm:w-24">
                 {product && (
-                  <Image
+                  <ProductImage
                     src={product.image}
                     alt={`${product.name}, ${product.size}`}
-                    fill
                     sizes="96px"
                     className={`object-contain p-2 ${orderable ? "" : "opacity-40 grayscale"}`}
                   />
@@ -151,7 +150,7 @@ export default function CartView({ products }: { products: Product[] }) {
                         aria-label={`Remove one ${product.name}`}
                         className="h-9 w-10 rounded-l-lg text-lg font-semibold text-forest transition hover:bg-forest hover:text-cream focus-visible:outline-2 focus-visible:outline-forest"
                       >
-                        −
+                        &minus;
                       </button>
                       <span
                         aria-live="polite"

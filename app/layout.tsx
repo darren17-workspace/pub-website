@@ -5,6 +5,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import BackToTop from "@/components/BackToTop";
 import AgeGate from "@/components/AgeGate";
+import SiteChrome from "@/components/SiteChrome";
 import "./globals.css";
 
 const poppins = Poppins({
@@ -44,13 +45,20 @@ export default function RootLayout({
       <body
         className={`${poppins.variable} ${playfair.variable} ${dancing.variable} flex min-h-screen flex-col font-sans antialiased`}
       >
-        <Header />
-        <div className="flex-1">{children}</div>
-        <Footer />
-        <BackToTop />
-        <Suspense fallback={null}>
-          <AgeGate />
-        </Suspense>
+        <SiteChrome
+          header={<Header />}
+          footer={<Footer />}
+          extras={
+            <>
+              <BackToTop />
+              <Suspense fallback={null}>
+                <AgeGate />
+              </Suspense>
+            </>
+          }
+        >
+          {children}
+        </SiteChrome>
       </body>
     </html>
   );

@@ -169,6 +169,11 @@ export default function LoginForm() {
             Create an account
           </Link>
         </p>
+        <p>
+          <Link href="/admin/login" className="text-forest underline">
+            Admin? Sign in here
+          </Link>
+        </p>
       </div>
     </form>
   );

@@ -4,11 +4,23 @@ import { NextResponse, type NextRequest } from "next/server";
 
 // Pages that need someone signed in.
 // NOTE: "/admin" only checks "signed in". Whether the person is the owner
-// (role = 'admin') must be checked inside the admin pages themselves.
+// (role = 'admin') must be checked inside the admin pages and actions.
 const PROTECTED = ["/checkout", "/account", "/admin"];
 
+// Pages inside a protected area that signed-out visitors must be able to open
+const OPEN = ["/admin/login"];
+
+function isOpen(pathname: string): boolean {
+  return OPEN.some((base) => pathname === base || pathname.startsWith(`${base}/`));
+}
+
 function isProtected(pathname: string): boolean {
+  if (isOpen(pathname)) return false;
   return PROTECTED.some((base) => pathname === base || pathname.startsWith(`${base}/`));
+}
+
+function isAdminArea(pathname: string): boolean {
+  return pathname === "/admin" || pathname.startsWith("/admin/");
 }
 
 export async function updateSession(request: NextRequest) {
@@ -40,13 +52,19 @@ export async function updateSession(request: NextRequest) {
 
   const { pathname, search } = request.nextUrl;
 
-  // Signed-out visitors can't open protected pages: send them to log in,
-  // and bring them back here afterwards
+  // Signed-out visitors can't open protected pages
   if (!signedIn && isProtected(pathname)) {
     const loginUrl = request.nextUrl.clone();
-    loginUrl.pathname = "/login";
     loginUrl.search = "";
-    loginUrl.searchParams.set("next", `${pathname}${search}`);
+
+    if (isAdminArea(pathname)) {
+      // Admin pages go to the admin sign-in
+      loginUrl.pathname = "/admin/login";
+    } else {
+      // Customer pages go to the customer sign-in and come back afterwards
+      loginUrl.pathname = "/login";
+      loginUrl.searchParams.set("next", `${pathname}${search}`);
+    }
 
     const redirectResponse = NextResponse.redirect(loginUrl);
     // Keep any refreshed session cookies, or people can be signed out by mistake

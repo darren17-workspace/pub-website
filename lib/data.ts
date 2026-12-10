@@ -1,49 +1,116 @@
 import { connection } from "next/server";
 import type { PubEvent, Product } from "./types";
-import { sampleEvents, sampleProducts } from "./sample-data";
 import { categories } from "./categories";
+import { clockLabel, feeLabel, saDate, saTime, UUID, type EventRow } from "./events";
+import { createPublicClient } from "./supabase/public";
 
-// Today's date as YYYY-MM-DD in South African time
-function today(): string {
-  return new Date().toLocaleDateString("en-CA", {
-    timeZone: "Africa/Johannesburg",
-  });
+// ---------- Events (from Supabase) ----------
+
+function toEvent(r: EventRow): PubEvent {
+  return {
+    id: r.id,
+    title: r.title,
+    date: saDate(r.starts_at!),
+    time: `${clockLabel(saTime(r.starts_at!))} to ${clockLabel(saTime(r.ends_at!))}`,
+    location: r.venue,
+    description: r.description,
+    image: r.image_url || "/products/placeholder.svg",
+    entryFee: feeLabel(r.entry_fee_cents),
+  };
 }
 
-// ---------- Events ----------
-
-// All events that have not passed yet, soonest first
+// Published events that have not ended yet, soonest first
 export async function getEvents(): Promise<PubEvent[]> {
-  // Tells Next.js this must run at request time, because "today" changes
+  // Always fresh, so admin changes show on the next page load
   await connection();
 
-  const currentDay = today();
+  const { data, error } = await createPublicClient()
+    .from("events")
+    .select("*")
+    .eq("status", "published")
+    .gt("ends_at", new Date().toISOString())
+    .order("starts_at");
 
-  return sampleEvents
-    .filter((event) => event.date >= currentDay)
-    .sort((a, b) => a.date.localeCompare(b.date));
+  if (error) {
+    console.error("events load failed:", error.code);
+    return [];
+  }
+  return (data as EventRow[]).map(toEvent);
 }
 
 export async function getEventById(id: string): Promise<PubEvent | undefined> {
-  return sampleEvents.find((event) => event.id === id);
+  await connection();
+  if (!UUID.test(id)) return undefined;
+
+  const { data, error } = await createPublicClient()
+    .from("events")
+    .select("*")
+    .eq("id", id)
+    .eq("status", "published")
+    .maybeSingle();
+
+  if (error) console.error("event load failed:", error.code);
+  return data ? toEvent(data as EventRow) : undefined;
 }
 
-// ---------- Products ----------
+// ---------- Products (from Supabase) ----------
+
+type ProductRow = {
+  id: string;
+  name: string;
+  brand: string;
+  category: string;
+  size: string;
+  price_cents: number;
+  special: string | null;
+  image_url: string;
+  in_stock: boolean;
+};
+
+function toProduct(r: ProductRow): Product {
+  return {
+    id: r.id,
+    name: r.name,
+    brand: r.brand,
+    category: r.category,
+    size: r.size,
+    price: r.price_cents, // the site already treats price as cents
+    special: r.special ?? undefined,
+    image: r.image_url,
+    inStock: r.in_stock,
+  };
+}
+
+async function loadProducts(): Promise<Product[]> {
+  // Always fresh, so admin changes show on the next page load
+  await connection();
+
+  const { data, error } = await createPublicClient()
+    .from("products")
+    .select("*")
+    .order("name");
+
+  if (error) {
+    console.error("products load failed:", error.code);
+    return [];
+  }
+  return (data as ProductRow[]).map(toProduct);
+}
 
 export async function getProducts(): Promise<Product[]> {
-  return sampleProducts;
+  return loadProducts();
 }
 
 export async function getProductsByCategory(slug: string): Promise<Product[]> {
-  return sampleProducts.filter((p) => p.category === slug);
+  return (await loadProducts()).filter((p) => p.category === slug);
 }
 
 export async function getProductById(id: string): Promise<Product | undefined> {
-  return sampleProducts.find((p) => p.id === id);
+  return (await loadProducts()).find((p) => p.id === id);
 }
 
 export async function getSpecialProducts(): Promise<Product[]> {
-  return sampleProducts.filter((p) => p.inStock && p.special);
+  return (await loadProducts()).filter((p) => p.inStock && p.special);
 }
 
 export async function searchProducts(query: string): Promise<Product[]> {
@@ -52,7 +119,7 @@ export async function searchProducts(query: string): Promise<Product[]> {
 
   const words = cleaned.split(" ");
 
-  return sampleProducts.filter((p) => {
+  return (await loadProducts()).filter((p) => {
     const categoryName = categories.find((c) => c.slug === p.category)?.name ?? "";
     const text = `${p.name} ${p.size} ${categoryName}`.toLowerCase();
     return words.every((word) => text.includes(word));

@@ -1,8 +1,8 @@
-import Image from "next/image";
 import Link from "next/link";
 import type { Product } from "@/lib/types";
 import { formatPrice } from "@/lib/format";
 import AddToCartButton from "@/components/AddToCartButton";
+import ProductImage from "@/components/ProductImage";
 
 type ProductCardProps = {
   product: Product;
@@ -26,10 +26,9 @@ export default function ProductCard({ product, fluid = false }: ProductCardProps
         className="flex flex-1 flex-col focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-forest"
       >
         <div className="relative aspect-square bg-white">
-          <Image
+          <ProductImage
             src={image}
             alt={`${name}, ${size}`}
-            fill
             sizes="(min-width: 1024px) 220px, 50vw"
             className={`object-contain p-4 ${inStock ? "" : "opacity-40 grayscale"}`}
           />

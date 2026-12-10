@@ -1,7 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import { getCheckoutDefaults, placeOrder } from "@/app/checkout/actions";
 import { useCart } from "@/lib/cart";
 import { formatPrice } from "@/lib/format";
 import type { Product } from "@/lib/types";
@@ -14,6 +21,7 @@ import {
 import { getTradingStatus, type TradingStatus } from "@/lib/hours";
 
 const noopSubscribe = () => () => {};
+const MAX_UNITS = 24; // must match actions.ts and the database
 
 type Fields = {
   name: string;
@@ -125,7 +133,7 @@ function Field({
 }
 
 export default function CheckoutForm({ products }: { products: Product[] }) {
-  const { lines } = useCart();
+  const { lines, clear } = useCart();
 
   // Same trick as the cart page: wait for the browser before reading the cart
   const ready = useSyncExternalStore(
@@ -142,13 +150,30 @@ export default function CheckoutForm({ products }: { products: Product[] }) {
     confirm: false,
   });
   const [touched, setTouched] = useState<Partial<Record<Key, boolean>>>({});
-  const [checked, setChecked] = useState(false);
   const [status, setStatus] = useState<TradingStatus>(() => getTradingStatus());
+  const [submitting, setSubmitting] = useState(false);
+  const [serverError, setServerError] = useState("");
+  const [placedRef, setPlacedRef] = useState("");
+  // One key per order, so a repeated submit can't create a second order
+  const orderKey = useRef({ signature: "", key: "" });
 
   // Re-check every 30 seconds so the page notices opening and closing time
   useEffect(() => {
     const timer = setInterval(() => setStatus(getTradingStatus()), 30_000);
     return () => clearInterval(timer);
+  }, []);
+
+  // Fill in name and phone, without overwriting anything already typed
+  useEffect(() => {
+    getCheckoutDefaults()
+      .then((d) =>
+        setValues((v) => ({
+          ...v,
+          name: v.name || d.name,
+          phone: v.phone || d.phone,
+        }))
+      )
+      .catch(() => {});
   }, []);
 
   const byId = useMemo(
@@ -171,45 +196,92 @@ export default function CheckoutForm({ products }: { products: Product[] }) {
   );
 
   let totalCents = 0;
+  let units = 0;
   for (const row of rows) {
+    units += row.line.qty;
     if (row.orderable && row.product) {
       totalCents += row.product.price * row.line.qty;
     }
   }
   const hasProblem = rows.some((row) => !row.orderable);
+  const tooMany = units > MAX_UNITS;
 
   const errors = useMemo(() => check(values), [values]);
   const shown = (key: Key) => (touched[key] ? errors[key] : undefined);
 
   function update<K extends Key>(key: K, value: Fields[K]) {
     setValues((v) => ({ ...v, [key]: value }));
-    setChecked(false);
+    setServerError("");
   }
   function touch(key: Key) {
     setTouched((t) => ({ ...t, [key]: true }));
   }
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (submitting) return;
     setTouched({ name: true, phone: true, address: true, idNumber: true, confirm: true });
+    setServerError("");
 
     // Re-check the time at the moment of submit, in case the pub closed
     // while the person was filling in the form
     const now = getTradingStatus();
     setStatus(now);
-    if (!now.open) return;
+    if (!now.open || tooMany) return;
 
     const firstBad = ORDER.find((key) => errors[key]);
     if (firstBad) {
       document.getElementById(`checkout-${firstBad}`)?.focus();
       return;
     }
-    // Later: save the order to Supabase here
-    setChecked(true);
+
+    const signature = JSON.stringify([lines, values.name, values.phone, values.address]);
+    if (orderKey.current.signature !== signature) {
+      orderKey.current = { signature, key: crypto.randomUUID() };
+    }
+
+    setSubmitting(true);
+    try {
+      const result = await placeOrder({
+        lines: lines.map(({ id, qty }) => ({ id, qty })),
+        name: values.name,
+        phone: values.phone,
+        address: values.address,
+        idNumber: values.idNumber,
+        confirmedAdult: values.confirm,
+        idempotencyKey: orderKey.current.key,
+      });
+      if (result.ok) {
+        setPlacedRef(result.ref);
+        clear();
+      } else {
+        setServerError(result.error);
+      }
+    } catch {
+      setServerError("We couldn't reach the server. Check your connection and try again.");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   if (!ready) {
     return <p className="mt-8 text-bark">Loading your checkout...</p>;
+  }
+
+  // Must come before the empty-cart check, because the cart is now empty
+  if (placedRef) {
+    return (
+      <div role="status" className="mt-8 rounded-xl border border-gold/40 bg-cream p-8 text-center">
+        <p className="font-serif text-2xl text-forest">Order received</p>
+        <p className="mt-2 text-ink">
+          Your order number is <strong>{placedRef}</strong>.
+        </p>
+        <p className="mt-2 text-bark">Nothing has been charged.</p>
+        <Link href="/drinks" className="mt-6 inline-block text-forest underline">
+          Back to drinks
+        </Link>
+      </div>
+    );
   }
 
   if (rows.length === 0 || hasProblem) {
@@ -249,11 +321,13 @@ export default function CheckoutForm({ products }: { products: Product[] }) {
         <Field
           id="checkout-name"
           label="Full name"
+          hint="Must match the name on your ID."
           value={values.name}
           onChange={(v) => update("name", v)}
           onBlur={() => touch("name")}
           error={shown("name")}
           autoComplete="name"
+          maxLength={100}
         />
         <Field
           id="checkout-phone"
@@ -267,6 +341,7 @@ export default function CheckoutForm({ products }: { products: Product[] }) {
           inputMode="tel"
           autoComplete="tel"
           placeholder="071 234 5678"
+          maxLength={20}
         />
         <Field
           id="checkout-address"
@@ -278,6 +353,7 @@ export default function CheckoutForm({ products }: { products: Product[] }) {
           error={shown("address")}
           multiline
           autoComplete="street-address"
+          maxLength={200}
         />
         <Field
           id="checkout-idNumber"
@@ -320,20 +396,21 @@ export default function CheckoutForm({ products }: { products: Product[] }) {
           )}
         </div>
 
-        <button
-          type="submit"
-          disabled={!status.open}
-          className="rounded-lg bg-forest px-3 py-3 text-sm font-semibold text-cream transition hover:bg-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest disabled:cursor-not-allowed disabled:bg-ink/15 disabled:text-ink/50 disabled:hover:bg-ink/15"
-        >
-          {status.open ? "Check my details" : "Closed right now"}
-        </button>
-
-        {checked && status.open && (
-          <p role="status" className="rounded-lg border border-gold bg-white p-3 text-sm text-ink">
-            Your details look good. Placing orders opens soon. Nothing has been
-            sent or charged.
+        {(serverError || tooMany) && (
+          <p role="alert" className="rounded-lg border border-red-700 bg-white p-3 text-sm text-red-700">
+            {tooMany
+              ? `You can order up to ${MAX_UNITS} items. Please reduce your cart.`
+              : serverError}
           </p>
         )}
+
+        <button
+          type="submit"
+          disabled={!status.open || submitting || tooMany}
+          className="rounded-lg bg-forest px-3 py-3 text-sm font-semibold text-cream transition hover:bg-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest disabled:cursor-not-allowed disabled:bg-ink/15 disabled:text-ink/50 disabled:hover:bg-ink/15"
+        >
+          {!status.open ? "Closed right now" : submitting ? "Placing order..." : "Place order"}
+        </button>
       </form>
 
       <aside

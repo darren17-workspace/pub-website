@@ -1,25 +1,17 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import ProductCard from "@/components/ProductCard";
+import ProductImage from "@/components/ProductImage";
 import { getCategoryBySlug } from "@/lib/categories";
-import {
-  getProductById,
-  getProducts,
-  getProductsByCategory,
-} from "@/lib/data";
+import { getProductById, getProductsByCategory } from "@/lib/data";
 import { formatPrice } from "@/lib/format";
 import AddToCartButton from "@/components/AddToCartButton";
 
 type Props = {
   params: Promise<{ category: string; id: string }>;
 };
-
-export async function generateStaticParams() {
-  const products = await getProducts();
-  return products.map((p) => ({ category: p.category, id: p.id }));
-}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { category: slug, id } = await params;
@@ -34,7 +26,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function ProductPage({ params }: Props) {
+async function ProductContent({ params }: Props) {
   const { category: slug, id } = await params;
 
   const category = getCategoryBySlug(slug);
@@ -65,10 +57,9 @@ export default async function ProductPage({ params }: Props) {
       <div className="mt-6 grid gap-8 md:grid-cols-2">
         {/* Image */}
         <div className="relative aspect-square overflow-hidden rounded-xl border border-gold/40 bg-white">
-          <Image
+          <ProductImage
             src={product.image}
             alt={`${product.name}, ${product.size}`}
-            fill
             priority
             sizes="(min-width: 768px) 480px, 100vw"
             className={`object-contain p-8 ${
@@ -102,7 +93,7 @@ export default async function ProductPage({ params }: Props) {
             {product.inStock ? "In stock" : "Out of stock"}
           </p>
 
-         <div className="mt-6 max-w-xs">
+          <div className="mt-6 max-w-xs">
             <AddToCartButton
               productId={product.id}
               productName={product.name}
@@ -130,5 +121,15 @@ export default async function ProductPage({ params }: Props) {
         </section>
       )}
     </main>
+  );
+}
+
+export default function ProductPage({ params }: Props) {
+  return (
+    <Suspense
+      fallback={<p className="mx-auto max-w-5xl px-4 py-10 text-bark">Loading...</p>}
+    >
+      <ProductContent params={params} />
+    </Suspense>
   );
 }
