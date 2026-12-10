@@ -18,7 +18,9 @@ export type PubEvent = {
   location?: string; // optional, e.g. "Palm Ridge Ext 10, Open Space"
   description: string;
   image: string;
-  entryFee?: string; // optional text, e.g. "R150"
+  entryFee?: string; // optional text, e.g. "R150" or "Free"
+  ticketUrl?: string; // optional https link
+  ended?: boolean; // true once the end time has passed
 };
 
 export type Category = {

@@ -42,6 +42,87 @@ export const EMPTY_EVENT: EventFormValues = {
   status: "draft",
 };
 
+// ---------- Date and time rules (used by the form AND the server) ----------
+
+export const MAX_HOURS = 18; // longest an event can run
+export const MAX_YEARS_AHEAD = 2; // catches typos such as 2062
+
+export type Schedule = { date: string; start: string; end: string };
+
+type ScheduleResult =
+  | { error: string }
+  | { error: null; startsAt: string | null; endsAt: string | null };
+
+function isRealDate(date: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+  const parsed = new Date(`${date}T00:00:00Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date;
+}
+
+function isTime(time: string): boolean {
+  return /^([01]\d|2[0-3]):[0-5]\d$/.test(time);
+}
+
+export function todaySa(now: Date = new Date()): string {
+  return saDate(now.toISOString());
+}
+
+export function latestDate(now: Date = new Date()): string {
+  const today = todaySa(now);
+  const year = Number(today.slice(0, 4)) + MAX_YEARS_AHEAD;
+  const rest = today.slice(4) === "-02-29" ? "-02-28" : today.slice(4);
+  return `${year}${rest}`;
+}
+
+// "original" is what is already saved. An unchanged date is treated differently,
+// so you can still fix a typo while an event is running.
+export function checkSchedule(
+  value: Schedule,
+  original: Schedule,
+  publish: boolean,
+  now: Date = new Date()
+): ScheduleResult {
+  const { date, start, end } = value;
+
+  // A new event copied from another has times but no date yet
+  if (!date) {
+    if (publish) return { error: "Pick a date before publishing." };
+    if (start || end) return { error: "Pick a date, or clear the start and end times." };
+    return { error: null, startsAt: null, endsAt: null };
+  }
+
+  if (!isRealDate(date)) return { error: "That is not a real date." };
+  if (!isTime(start) || !isTime(end)) return { error: "Fill in the start and end times." };
+  if (start === end) return { error: "Start and end time cannot be the same." };
+
+  // South Africa is always UTC+2
+  const from = new Date(`${date}T${start}:00+02:00`);
+  const to = new Date(`${date}T${end}:00+02:00`);
+  // An end time before the start means it ends the next day
+  if (to < from) to.setUTCDate(to.getUTCDate() + 1);
+
+  if (to.getTime() - from.getTime() > MAX_HOURS * 3_600_000) {
+    return { error: `An event can run for ${MAX_HOURS} hours at most. Check the times.` };
+  }
+
+  const changed =
+    date !== original.date || start !== original.start || end !== original.end;
+
+  if (changed) {
+    if (date < todaySa(now)) return { error: "That date is in the past." };
+    if (from <= now) return { error: "That start time has already passed." };
+    if (date > latestDate(now)) {
+      return { error: `Pick a date within the next ${MAX_YEARS_AHEAD} years.` };
+    }
+  }
+
+  if (publish && to <= now) {
+    return { error: "This event is over. Use Duplicate to run it again." };
+  }
+
+  return { error: null, startsAt: from.toISOString(), endsAt: to.toISOString() };
+}
+
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // "2026-11-30"

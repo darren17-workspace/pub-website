@@ -39,7 +39,9 @@ export default function EventCard({ event,
         {event.title}
       </h3>
       {event.entryFee !== undefined && (
-        <p className="text-sm text-bark">Tickets from {event.entryFee}</p>
+        <p className="text-sm text-bark">
+          {event.entryFee === "Free" ? "Free entry" : `Entry ${event.entryFee}`}
+        </p>
       )}
     </Link>
   );

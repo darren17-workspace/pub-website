@@ -73,16 +73,31 @@ async function EventDetails({ params }: { params: Promise<{ id: string }> }) {
           {event.entryFee !== undefined && (
             <div>
               <dt className="text-xs font-semibold uppercase tracking-widest text-bark">
-                Tickets from
+                Entry
               </dt>
               <dd className="text-lg font-semibold text-forest">
-                R{event.entryFee}
+                {event.entryFee}
               </dd>
             </div>
           )}
         </dl>
 
-        <p className="mt-6 max-w-lg text-bark">{event.description}</p>
+        <p className="mt-6 max-w-lg whitespace-pre-line text-bark">{event.description}</p>
+
+        {event.ended ? (
+          <p className="mt-6 font-semibold text-bark">This event has ended.</p>
+        ) : (
+          event.ticketUrl && (
+            <a
+              href={event.ticketUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-8 inline-block rounded-lg border border-gold bg-black px-8 py-3 font-semibold text-gold"
+            >
+              Get tickets
+            </a>
+          )
+        )}
       </div>
     </div>
   );

@@ -16,6 +16,8 @@ function toEvent(r: EventRow): PubEvent {
     description: r.description,
     image: r.image_url || "/products/placeholder.svg",
     entryFee: feeLabel(r.entry_fee_cents),
+    ticketUrl: r.ticket_url || undefined,
+    ended: new Date(r.ends_at!) <= new Date(),
   };
 }
 

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { UUID } from "@/lib/events";
+import { checkSchedule, saDate, saTime, UUID } from "@/lib/events";
 import { requireAdmin } from "@/lib/requireAdmin";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -27,16 +27,6 @@ function feeToCents(input: string): number | null {
   if (!match) return null;
   const cents = Number(match[1]) * 100 + Number((match[2] ?? "").padEnd(2, "0"));
   return cents <= 10_000_000 ? cents : null;
-}
-
-function isRealDate(date: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
-  const parsed = new Date(`${date}T00:00:00Z`);
-  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date;
-}
-
-function isTime(time: string): boolean {
-  return /^([01]\d|2[0-3]):[0-5]\d$/.test(time);
 }
 
 function posterPath(url: string): string | null {
@@ -81,25 +71,6 @@ export async function saveEvent(
     }
   }
 
-  const date = text(formData, "date");
-  const start = text(formData, "start");
-  const end = text(formData, "end");
-  let startsAt: string | null = null;
-  let endsAt: string | null = null;
-
-  if (date) {
-    if (!isRealDate(date) || !isTime(start) || !isTime(end)) {
-      return { message: "Fill in the date, start time and end time." };
-    }
-    // South Africa is always UTC+2
-    const from = new Date(`${date}T${start}:00+02:00`);
-    const to = new Date(`${date}T${end}:00+02:00`);
-    // An end time at or before the start means it ends the next day
-    if (to <= from) to.setUTCDate(to.getUTCDate() + 1);
-    startsAt = from.toISOString();
-    endsAt = to.toISOString();
-  }
-
   const file = formData.get("image");
   const hasFile = file instanceof File && file.size > 0;
   if (hasFile) {
@@ -110,19 +81,36 @@ export async function saveEvent(
   const admin = createAdminClient();
 
   let oldImage = "";
+  const original = { date: "", start: "", end: "" };
   if (id) {
     const { data, error } = await admin
       .from("events")
-      .select("image_url")
+      .select("image_url, starts_at, ends_at")
       .eq("id", id)
       .maybeSingle();
     if (error || !data) return { message: "That event no longer exists." };
     oldImage = data.image_url;
+    if (data.starts_at && data.ends_at) {
+      original.date = saDate(data.starts_at);
+      original.start = saTime(data.starts_at);
+      original.end = saTime(data.ends_at);
+    }
   }
 
+  // Checked on the server with the server's clock, whatever the browser says
+  const schedule = checkSchedule(
+    {
+      date: text(formData, "date"),
+      start: text(formData, "start"),
+      end: text(formData, "end"),
+    },
+    original,
+    publish
+  );
+  if (schedule.error !== null) return { message: schedule.error };
+  const { startsAt, endsAt } = schedule;
+
   if (publish) {
-    if (!endsAt) return { message: "Pick a date and times before publishing." };
-    if (new Date(endsAt) <= new Date()) return { message: "That date has already passed." };
     if (!venue) return { message: "Add the venue before publishing." };
     if (!hasFile && !oldImage) return { message: "Add a poster before publishing." };
   }

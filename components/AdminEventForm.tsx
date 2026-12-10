@@ -2,7 +2,14 @@
 
 import { startTransition, useActionState, useEffect, useState, useTransition } from "react";
 import { deleteEvent, saveEvent } from "@/app/admin/eventActions";
-import { clockLabel, dateLabel, type EventFormValues } from "@/lib/events";
+import {
+  checkSchedule,
+  clockLabel,
+  dateLabel,
+  latestDate,
+  todaySa,
+  type EventFormValues,
+} from "@/lib/events";
 
 const card = "rounded-2xl border border-gold-soft bg-white p-6 shadow-sm";
 const input =
@@ -45,11 +52,18 @@ export default function AdminEventForm({ initial }: { initial: EventFormValues }
     });
   }
 
+  // Warn straight away, before anything is saved
+  const scheduleTouched =
+    values.date !== initial.date || values.start !== initial.start || values.end !== initial.end;
+  const complete = values.date && values.start && values.end;
+  const scheduleError =
+    scheduleTouched && complete ? checkSchedule(values, initial, false).error : null;
+
   const poster = preview || values.imageUrl;
   const fee = Number(values.fee.replace(",", "."));
 
   return (
-    <form onSubmit={submit} className="mt-6">
+    <form onSubmit={submit} noValidate className="mt-6">
       <input type="hidden" name="id" value={initial.id} />
 
       <div className="flex flex-wrap items-start gap-6">
@@ -83,7 +97,7 @@ export default function AdminEventForm({ initial }: { initial: EventFormValues }
             <div className="grid gap-3 sm:grid-cols-3">
               <label className={label}>
                 Date
-                <input className={input} type="date" name="date" value={values.date} onChange={set("date")} />
+                <input className={input} type="date" name="date" min={todaySa()} max={latestDate()} value={values.date} onChange={set("date")} />
               </label>
               <label className={label}>
                 Starts
@@ -95,6 +109,9 @@ export default function AdminEventForm({ initial }: { initial: EventFormValues }
               </label>
             </div>
             <p className="text-sm">An end time earlier than the start means it ends the next day.</p>
+            {scheduleError && (
+              <p role="alert" className="text-sm font-semibold text-red-700">{scheduleError}</p>
+            )}
 
             <label className={label}>
               Venue
@@ -153,10 +170,10 @@ export default function AdminEventForm({ initial }: { initial: EventFormValues }
             {deleting ? "Deleting..." : "Delete"}
           </button>
         )}
-        <button type="submit" name="intent" value="draft" disabled={busy} className="rounded-lg border border-black px-6 py-3 font-semibold disabled:opacity-50">
+        <button type="submit" name="intent" value="draft" disabled={busy || !!scheduleError} className="rounded-lg border border-black px-6 py-3 font-semibold disabled:opacity-50">
           {initial.status === "published" ? "Move to drafts" : "Save draft"}
         </button>
-        <button type="submit" name="intent" value="publish" disabled={busy} className="rounded-lg border border-gold bg-black px-8 py-3 font-semibold text-gold disabled:opacity-50">
+        <button type="submit" name="intent" value="publish" disabled={busy || !!scheduleError} className="rounded-lg border border-gold bg-black px-8 py-3 font-semibold text-gold disabled:opacity-50">
           {saving ? "Saving..." : initial.status === "published" ? "Save changes" : "Publish event"}
         </button>
       </div>
