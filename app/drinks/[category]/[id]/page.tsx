@@ -44,12 +44,19 @@ async function ProductContent({ params }: Props) {
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
-      <nav className="text-sm text-bark" aria-label="Breadcrumb">
+      <Link
+        href={`/drinks#${category.slug}`}
+        className="inline-flex items-center gap-2 rounded-full border border-gold bg-ink px-5 py-2.5 text-sm font-semibold text-gold transition hover:bg-gold hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+      >
+        <span aria-hidden="true">←</span> Back to all drinks
+      </Link>
+
+      <nav className="mt-5 text-sm text-bark" aria-label="Breadcrumb">
         <Link href="/drinks" className="underline">
           Drinks
         </Link>
         {" / "}
-        <Link href={`/drinks/${category.slug}`} className="underline">
+        <Link href={`/drinks#${category.slug}`} className="underline">
           {category.name}
         </Link>
       </nav>
@@ -75,7 +82,13 @@ async function ProductContent({ params }: Props) {
           </h1>
           <p className="mt-1 text-bark">{product.size}</p>
 
-          <p className="mt-6 text-3xl font-bold text-ink">
+          {product.wasPrice && (
+            <p className="mt-6 text-lg text-bark line-through">
+              Was {formatPrice(product.wasPrice)}
+            </p>
+          )}
+          <p className={`text-3xl font-bold text-ink ${product.wasPrice ? "mt-1" : "mt-6"}`}>
+            {product.wasPrice ? "Now " : ""}
             {priceText || "Ask in store"}
           </p>
 

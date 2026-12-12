@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { useMemo, useSyncExternalStore } from "react";
@@ -208,7 +208,7 @@ export default function CartView({ products }: { products: Product[] }) {
         </dl>
 
         <p className="mt-3 text-xs text-bark">
-          Delivery is not included. Special offers are not applied yet.
+          Delivery is not included. Discounts are already included.
         </p>
 
         {hasProblem || itemCount === 0 ? (

@@ -19,9 +19,26 @@ function EventsFallback() {
   );
 }
 
-export default async function Home() {
-  const products = await getProducts();
+function DrinksFallback() {
+  return (
+    <section className="px-6 py-20">
+      <div className="mx-auto max-w-7xl">
+        <div className="h-10 w-64 animate-pulse rounded bg-forest/10" />
+        <div className="mt-10 grid grid-cols-2 gap-6 md:grid-cols-4">
+          <div className="aspect-square animate-pulse rounded bg-forest/10" />
+          <div className="aspect-square animate-pulse rounded bg-forest/10" />
+        </div>
+      </div>
+    </section>
+  );
+}
 
+async function Drinks() {
+  const products = await getProducts();
+  return <DrinksSection products={products} />;
+}
+
+export default function Home() {
   return (
     <main>
       <Hero />
@@ -32,10 +49,14 @@ export default async function Home() {
         </Suspense>
       </div>
 
-      <DrinksSection products={products} />
+      <Suspense fallback={<DrinksFallback />}>
+        <Drinks />
+      </Suspense>
 
       <div className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
-        <SpecialsRow />
+        <Suspense fallback={null}>
+          <SpecialsRow />
+        </Suspense>
       </div>
     </main>
   );

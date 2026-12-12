@@ -44,7 +44,15 @@ export default function DrinkCard({ product }: { product: Product }) {
       <div className="flex flex-1 flex-col gap-1 border-t border-gold/20 p-5">
         <h3 className="font-serif text-lg leading-snug font-bold text-forest">{product.name}</h3>
         <p className="text-sm text-black/60">{product.size}</p>
-        <p className="mt-auto pt-3 text-xl font-bold text-ink">{formatPrice(product.price)}</p>
+        <div className="mt-auto pt-3">
+          {product.wasPrice && (
+            <p className="text-sm text-black/60 line-through">Was {formatPrice(product.wasPrice)}</p>
+          )}
+          <p className="text-xl font-bold text-ink">
+            {product.wasPrice ? "Now " : ""}
+            {formatPrice(product.price)}
+          </p>
+        </div>
       </div>
     </article>
   );

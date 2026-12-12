@@ -1,7 +1,9 @@
 import { connection } from "next/server";
 import type { PubEvent, Product } from "./types";
 import { categories } from "./categories";
+import { activeDiscount, type ProductRow } from "./drinks";
 import { clockLabel, feeLabel, saDate, saTime, UUID, type EventRow } from "./events";
+import { formatPrice } from "./format";
 import { createPublicClient } from "./supabase/public";
 
 // ---------- Events (from Supabase) ----------
@@ -57,27 +59,17 @@ export async function getEventById(id: string): Promise<PubEvent | undefined> {
 
 // ---------- Products (from Supabase) ----------
 
-type ProductRow = {
-  id: string;
-  name: string;
-  brand: string;
-  category: string;
-  size: string;
-  price_cents: number;
-  special: string | null;
-  image_url: string;
-  in_stock: boolean;
-};
-
 function toProduct(r: ProductRow): Product {
+  const off = activeDiscount(r); // 0 once the end date has passed
   return {
     id: r.id,
     name: r.name,
     brand: r.brand,
     category: r.category,
     size: r.size,
-    price: r.price_cents, // the site already treats price as cents
-    special: r.special ?? undefined,
+    price: r.price_cents - off, // what the customer pays, in cents
+    wasPrice: off ? r.price_cents : undefined,
+    special: off ? `Save ${formatPrice(off)}` : undefined,
     image: r.image_url,
     inStock: r.in_stock,
   };

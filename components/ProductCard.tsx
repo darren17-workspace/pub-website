@@ -10,7 +10,7 @@ type ProductCardProps = {
 };
 
 export default function ProductCard({ product, fluid = false }: ProductCardProps) {
-  const { id, name, category, size, price, special, image, inStock } = product;
+  const { id, name, category, size, price, wasPrice, special, image, inStock } = product;
   const priceText = formatPrice(price);
 
   return (
@@ -55,9 +55,15 @@ export default function ProductCard({ product, fluid = false }: ProductCardProps
       </Link>
 
       <div className="flex flex-col gap-2 p-3 pt-2">
-        <p className="text-base font-bold text-ink">
-          {priceText || "Ask in store"}
-        </p>
+        <div>
+          {wasPrice && (
+            <p className="text-xs text-bark line-through">Was {formatPrice(wasPrice)}</p>
+          )}
+          <p className="text-base font-bold text-ink">
+            {wasPrice ? "Now " : ""}
+            {priceText || "Ask in store"}
+          </p>
+        </div>
         <AddToCartButton
           productId={id}
           productName={name}

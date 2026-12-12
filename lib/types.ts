@@ -4,7 +4,8 @@ export type Product = {
   category: string; // matches a Category slug
   size: string;
   price: number; // in cents, e.g. 22999 = R229.99
-  special?: string; // optional
+  wasPrice?: number; // full price in cents, only while discounted
+  special?: string; // the "Save R..." tag, only while discounted
   image: string;
   inStock: boolean;
   brand: string;

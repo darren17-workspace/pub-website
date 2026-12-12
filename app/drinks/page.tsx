@@ -1,28 +1,58 @@
 import type { Metadata } from "next";
-import CategoryGrid from "@/components/CategoryGrid";
-import DrinksNav from "@/components/DrinksNav";
+import { Suspense } from "react";
+import DrinksMenu, { type DrinkGroup } from "@/components/DrinksMenu";
 import PageBanner from "@/components/PageBanner";
+import { categories } from "@/lib/categories";
 import { getProducts } from "@/lib/data";
 
 export const metadata: Metadata = {
   title: "Drinks",
-  description: "Whisky, vodka, brandy, gin, beer, cider and wine, with prices.",
+  description: "Beer, brandy, cider, gin, vodka, whisky and wine, with prices.",
 };
 
-export default async function DrinksPage() {
+const byName = (a: { name: string }, b: { name: string }) =>
+  a.name.localeCompare(b.name, "en", { sensitivity: "base", numeric: true });
+
+async function Menu() {
   const products = await getProducts();
 
+  // Categories A to Z, drinks A to Z inside each, empty categories left out
+  const groups: DrinkGroup[] = [...categories]
+    .sort(byName)
+    .map((category) => ({
+      slug: category.slug,
+      name: category.name,
+      products: products.filter((p) => p.category === category.slug).sort(byName),
+    }))
+    .filter((group) => group.products.length > 0);
+
+  return <DrinksMenu groups={groups} />;
+}
+
+function MenuSkeleton() {
   return (
-    <main>
+    <div aria-hidden="true" className="bg-ink">
+      <div className="h-14 border-y border-gold/15" />
+      <div className="mx-auto grid max-w-6xl grid-cols-2 gap-4 px-4 py-14 sm:grid-cols-3 sm:gap-6 sm:px-6 lg:grid-cols-4">
+        {Array.from({ length: 8 }).map((_, i) => (
+          <div key={i} className="h-80 animate-pulse rounded-2xl bg-white/5" />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export default function DrinksPage() {
+  return (
+    <main className="bg-ink text-white">
       <PageBanner
         eyebrow="The Bar"
         title="Our Drinks"
-        subtitle="Pick a type of drink, then choose your brand."
+        subtitle="Everything on the shelf, with prices."
       />
-      <DrinksNav />
-      <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-        <CategoryGrid products={products} />
-      </section>
+      <Suspense fallback={<MenuSkeleton />}>
+        <Menu />
+      </Suspense>
     </main>
   );
 }
