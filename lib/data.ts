@@ -64,7 +64,6 @@ function toProduct(r: ProductRow): Product {
   return {
     id: r.id,
     name: r.name,
-    brand: r.brand,
     category: r.category,
     size: r.size,
     price: r.price_cents - off, // what the customer pays, in cents

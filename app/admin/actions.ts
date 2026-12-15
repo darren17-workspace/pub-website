@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { isValidBarcode } from "@/lib/barcode";
 import { categories } from "@/lib/categories";
 import {
   DRINK_ID,
@@ -40,6 +41,27 @@ function isRealDate(date: string): boolean {
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date;
 }
 
+// Only ever downloads from Open Food Facts' picture server
+async function downloadPicture(address: string) {
+  try {
+    const url = new URL(address);
+    if (url.protocol !== "https:" || url.hostname !== "images.openfoodfacts.org") return null;
+
+    const response = await fetch(url, {
+      redirect: "error",
+      signal: AbortSignal.timeout(10_000),
+      cache: "no-store",
+    });
+    const type = response.headers.get("content-type")?.split(";")[0] ?? "";
+    if (!response.ok || !EXTENSIONS[type]) return null;
+
+    const bytes = await response.arrayBuffer();
+    return bytes.byteLength <= MAX_IMAGE_BYTES ? { bytes, type } : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function saveDrink(
   _prev: DrinkState,
   formData: FormData
@@ -49,13 +71,11 @@ export async function saveDrink(
   const id = text(formData, "id");
   if (id && !DRINK_ID.test(id)) return { message: "Bad product." };
 
-  const name = text(formData, "name");
+  // Double spaces inside the name become one
+  const name = text(formData, "name").replace(/\s+/g, " ");
   if (name.length < 2 || name.length > 100) {
     return { message: "The name must be 2 to 100 characters." };
   }
-
-  const brand = slugify(text(formData, "brand"));
-  if (!brand) return { message: "Add the brand." };
 
   const category = text(formData, "category");
   if (!categories.some((c) => c.slug === category)) {
@@ -67,6 +87,11 @@ export async function saveDrink(
 
   const ml = wholeNumber(text(formData, "ml"), MAX_ML);
   if (ml === null) return { message: `The ml must be 1 to ${MAX_ML}.` };
+
+  const barcode = text(formData, "barcode");
+  if (barcode && !isValidBarcode(barcode)) {
+    return { message: "That barcode number is not valid." };
+  }
 
   const price = toCents(text(formData, "price"));
   if (price === null || price < 100 || price > 10_000_000) {
@@ -90,14 +115,34 @@ export async function saveDrink(
     }
   }
 
+  // Your own picture wins over the online one
+  let picture: { bytes: ArrayBuffer; type: string } | null = null;
   const file = formData.get("image");
-  const hasFile = file instanceof File && file.size > 0;
-  if (hasFile) {
+  const remote = text(formData, "remote_image");
+
+  if (file instanceof File && file.size > 0) {
     if (!EXTENSIONS[file.type]) return { message: "Picture must be JPG, PNG or WebP." };
     if (file.size > MAX_IMAGE_BYTES) return { message: "Picture must be 2 MB or smaller." };
+    picture = { bytes: await file.arrayBuffer(), type: file.type };
+  } else if (remote) {
+    picture = await downloadPicture(remote);
+    if (!picture) {
+      return { message: "Could not get the online picture. Remove it or choose your own." };
+    }
   }
 
   const admin = createAdminClient();
+
+  if (barcode) {
+    const { data } = await admin
+      .from("products")
+      .select("id, name")
+      .eq("barcode", barcode)
+      .maybeSingle();
+    if (data && data.id !== id) {
+      return { message: `That barcode is already used by "${data.name}".` };
+    }
+  }
 
   let oldImage = "";
   if (id) {
@@ -113,11 +158,11 @@ export async function saveDrink(
   const size = sizeLabel(pack, ml);
   const row: Record<string, unknown> = {
     name,
-    brand,
     category,
     size,
     pack_count: pack,
     volume_ml: ml,
+    barcode: barcode || null,
     price_cents: price,
     discount_cents: discount,
     discount_ends: ends,
@@ -129,11 +174,11 @@ export async function saveDrink(
   if (!newId) return { message: "Use letters or numbers in the name." };
 
   let uploaded: string | null = null;
-  if (hasFile) {
-    const path = `${newId}-${crypto.randomUUID()}.${EXTENSIONS[file.type]}`;
+  if (picture) {
+    const path = `${newId}-${crypto.randomUUID()}.${EXTENSIONS[picture.type]}`;
     const { error } = await admin.storage
       .from(BUCKET)
-      .upload(path, await file.arrayBuffer(), { contentType: file.type });
+      .upload(path, picture.bytes, { contentType: picture.type });
     if (error) {
       console.error("image upload failed:", error.message);
       return { message: "Picture upload failed." };

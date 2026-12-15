@@ -1,8 +1,10 @@
 "use client";
 
-import { startTransition, useActionState, useEffect, useState } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { saveDrink } from "@/app/admin/actions";
-import { brands } from "@/lib/brands";
+import { lookupBarcode } from "@/app/admin/barcodeActions";
+import BarcodeScanner from "@/components/BarcodeScanner";
+import { isValidBarcode } from "@/lib/barcode";
 import { categories } from "@/lib/categories";
 import {
   MAX_ML,
@@ -19,6 +21,7 @@ import { formatPrice } from "@/lib/format";
 const input =
   "w-full rounded-lg border border-[#cfc2a5] bg-white px-3 py-3 text-base font-normal focus-visible:outline-2 focus-visible:outline-gold";
 const label = "flex flex-col gap-1.5 text-sm font-semibold";
+const button = "rounded-lg border border-black px-4 py-2 text-sm font-semibold disabled:opacity-50";
 
 type TextKey = Exclude<keyof DrinkFormValues, "inStock">;
 
@@ -26,6 +29,14 @@ export default function AdminDrinkForm({ initial }: { initial: DrinkFormValues }
   const [state, formAction, saving] = useActionState(saveDrink, { message: "" });
   const [values, setValues] = useState(initial);
   const [preview, setPreview] = useState("");
+  const [remote, setRemote] = useState(""); // picture found online
+  const [camera, setCamera] = useState(false);
+  const [looking, setLooking] = useState(false);
+  const [note, setNote] = useState("");
+  // Lets us ignore the answer for a barcode that has since changed
+  const latest = useRef(0);
+  // What the last scan filled in, so a new scan may replace it
+  const filled = useRef({ name: "", category: "", pack: "", ml: "" });
 
   useEffect(() => {
     if (!preview) return;
@@ -46,6 +57,58 @@ export default function AdminDrinkForm({ initial }: { initial: DrinkFormValues }
     if (/^\d*$/.test(typed) && Number(typed) <= max) put(key, typed);
   }
 
+  function changeBarcode(typed: string) {
+    if (!/^\d{0,14}$/.test(typed)) return;
+    latest.current++;
+    setLooking(false);
+    setRemote("");
+    setNote("");
+    put("barcode", typed);
+  }
+
+  async function lookUp(code: string) {
+    if (!isValidBarcode(code)) {
+      setNote("That barcode number is not valid. Check the digits.");
+      return;
+    }
+    const turn = ++latest.current;
+    setLooking(true);
+    setRemote("");
+    setNote("");
+
+    try {
+      const result = await lookupBarcode(code, initial.id);
+      if (turn !== latest.current) return;
+      if (!result.ok) {
+        setNote(result.message);
+        return;
+      }
+
+      // Fill empty fields, or ones the last scan filled. Typed text stays.
+      const before = filled.current;
+      filled.current = result;
+      setValues((v) => ({
+        ...v,
+        name: !v.name || v.name === before.name ? result.name : v.name,
+        category: !v.category || v.category === before.category ? result.category : v.category,
+        pack: !v.pack || v.pack === "1" || v.pack === before.pack ? result.pack || "1" : v.pack,
+        ml: !v.ml || v.ml === before.ml ? result.ml : v.ml,
+      }));
+      if (!initial.imageUrl) setRemote(result.image);
+      setNote("Found. Check the details, then add the price.");
+    } catch {
+      if (turn === latest.current) setNote("The lookup failed. Type the details in.");
+    } finally {
+      if (turn === latest.current) setLooking(false);
+    }
+  }
+
+  function scanned(code: string) {
+    setCamera(false);
+    changeBarcode(code);
+    void lookUp(code);
+  }
+
   function submit(event: React.SyntheticEvent<HTMLFormElement, SubmitEvent>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
@@ -62,14 +125,47 @@ export default function AdminDrinkForm({ initial }: { initial: DrinkFormValues }
     : pastDate
       ? "That end date has passed."
       : "";
-  const picture = preview || values.imageUrl;
+  const picture = preview || remote || values.imageUrl;
 
   return (
     <form onSubmit={submit} noValidate className="mt-6">
       <input type="hidden" name="id" value={initial.id} />
+      <input type="hidden" name="remote_image" value={remote} />
 
       <div className="flex flex-wrap items-start gap-6">
         <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-4 rounded-2xl border border-gold-soft bg-white p-6 shadow-sm">
+          <label className={label}>
+            Barcode
+            <input
+              className={input}
+              name="barcode"
+              inputMode="numeric"
+              placeholder="Scan or type the number"
+              value={values.barcode}
+              onChange={(e) => changeBarcode(e.target.value)}
+              onKeyDown={(e) => {
+                // USB scanners press Enter: look up instead of saving
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  void lookUp(values.barcode);
+                }
+              }}
+            />
+          </label>
+
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className={button} onClick={() => setCamera((on) => !on)}>
+              {camera ? "Close camera" : "Scan with camera"}
+            </button>
+            <button type="button" className={button} disabled={!values.barcode || looking} onClick={() => void lookUp(values.barcode)}>
+              {looking ? "Looking..." : "Look up"}
+            </button>
+          </div>
+
+          {camera && <BarcodeScanner onFound={scanned} />}
+
+          <p role="status" className="min-h-5 text-sm font-semibold">{note}</p>
+
           <label className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed border-gold p-5 text-center">
             <span className="font-semibold">{picture ? "Change picture" : "Choose a picture"}</span>
             <span className="text-sm">JPG, PNG or WebP, up to 2 MB</span>
@@ -80,36 +176,32 @@ export default function AdminDrinkForm({ initial }: { initial: DrinkFormValues }
               onChange={(e) => {
                 const file = e.target.files?.[0];
                 setPreview(file ? URL.createObjectURL(file) : "");
+                if (file) setRemote("");
               }}
               className="max-w-full text-sm"
             />
           </label>
+
+          {remote && (
+            <button type="button" className={`${button} self-start`} onClick={() => setRemote("")}>
+              Remove online picture
+            </button>
+          )}
 
           <label className={label}>
             Name
             <input className={input} name="name" value={values.name} onChange={(e) => put("name", e.target.value)} maxLength={100} />
           </label>
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className={label}>
-              Brand
-              <input className={input} name="brand" list="brand-list" value={values.brand} onChange={(e) => put("brand", e.target.value)} maxLength={60} />
-              <datalist id="brand-list">
-                {brands.map((b) => (
-                  <option key={b.slug} value={b.name} />
-                ))}
-              </datalist>
-            </label>
-            <label className={label}>
-              Category
-              <select className={input} name="category" value={values.category} onChange={(e) => put("category", e.target.value)}>
-                <option value="">Choose...</option>
-                {categories.map((c) => (
-                  <option key={c.slug} value={c.slug}>{c.name}</option>
-                ))}
-              </select>
-            </label>
-          </div>
+          <label className={label}>
+            Category
+            <select className={input} name="category" value={values.category} onChange={(e) => put("category", e.target.value)}>
+              <option value="">Choose...</option>
+              {categories.map((c) => (
+                <option key={c.slug} value={c.slug}>{c.name}</option>
+              ))}
+            </select>
+          </label>
 
           <fieldset>
             <legend className="text-sm font-semibold">Size</legend>
@@ -219,7 +311,7 @@ export default function AdminDrinkForm({ initial }: { initial: DrinkFormValues }
       <p role="alert" className="mt-4 min-h-6 text-sm font-semibold text-red-700">{state.message}</p>
 
       <div className="mt-2 flex justify-end border-t border-gold-soft pt-5">
-        <button type="submit" disabled={saving || !!warning} className="rounded-lg border border-gold bg-black px-8 py-3 font-semibold text-gold disabled:opacity-50">
+        <button type="submit" disabled={saving || looking || !!warning} className="rounded-lg border border-gold bg-black px-8 py-3 font-semibold text-gold disabled:opacity-50">
           {saving ? "Saving..." : "Save drink"}
         </button>
       </div>

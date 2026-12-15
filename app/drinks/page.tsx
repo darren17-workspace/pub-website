@@ -53,6 +53,17 @@ export default function DrinksPage() {
       <Suspense fallback={<MenuSkeleton />}>
         <Menu />
       </Suspense>
+      <p className="px-4 pb-8 text-center text-xs text-white/50">
+        Some product photos are from{" "}
+        <a href="https://world.openfoodfacts.org" className="underline">
+          Open Food Facts
+        </a>{" "}
+        contributors,{" "}
+        <a href="https://creativecommons.org/licenses/by-sa/3.0/" className="underline">
+          CC BY-SA
+        </a>
+        .
+      </p>
     </main>
   );
 }

@@ -1,11 +1,9 @@
 // Shared drink rules. Safe to use on the server and in the browser.
-import { getBrand } from "./brands";
 import { todaySa } from "./events";
 
 export type ProductRow = {
   id: string;
   name: string;
-  brand: string;
   category: string;
   size: string;
   price_cents: number;
@@ -15,12 +13,12 @@ export type ProductRow = {
   volume_ml: number | null;
   discount_cents: number | null;
   discount_ends: string | null; // "2026-12-31"
+  barcode: string | null;
 };
 
 export type DrinkFormValues = {
   id: string;
   name: string;
-  brand: string;
   category: string;
   pack: string;
   ml: string;
@@ -29,12 +27,12 @@ export type DrinkFormValues = {
   ends: string;
   inStock: boolean;
   imageUrl: string;
+  barcode: string;
 };
 
 export const EMPTY_DRINK: DrinkFormValues = {
   id: "",
   name: "",
-  brand: "",
   category: "",
   pack: "1",
   ml: "",
@@ -43,6 +41,7 @@ export const EMPTY_DRINK: DrinkFormValues = {
   ends: "",
   inStock: true,
   imageUrl: "",
+  barcode: "",
 };
 
 export const DRINK_ID = /^[a-z0-9-]{1,100}$/;
@@ -94,7 +93,6 @@ export function toDrinkForm(row: ProductRow): DrinkFormValues {
   return {
     id: row.id,
     name: row.name,
-    brand: getBrand(row.brand).name,
     category: row.category,
     pack: String(row.pack_count),
     ml: row.volume_ml ? String(row.volume_ml) : "",
@@ -103,5 +101,6 @@ export function toDrinkForm(row: ProductRow): DrinkFormValues {
     ends: off ? (row.discount_ends ?? "") : "",
     inStock: row.in_stock,
     imageUrl: row.image_url,
+    barcode: row.barcode ?? "",
   };
 }

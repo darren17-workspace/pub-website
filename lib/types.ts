@@ -8,7 +8,6 @@ export type Product = {
   special?: string; // the "Save R..." tag, only while discounted
   image: string;
   inStock: boolean;
-  brand: string;
 };
 
 export type PubEvent = {
