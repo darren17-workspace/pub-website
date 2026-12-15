@@ -1,0 +1,264 @@
+@import "tailwindcss";
+
+@theme {
+  --color-gold: #d4a24c;
+  --color-gold-soft: #f0d9a8;
+  --color-royal: #5b3a9e;
+  --color-ink: #0a0710;
+  --color-slate-glass: #54515a;
+
+  /*--font-display: var(--font-playfair), Georgia, serif;*/
+  --color-cream: #faf6ee;
+  --color-forest: #14532d;
+
+  --animate-word-in: word-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-kenburns: kenburns 24s ease-out forwards;
+  --animate-fade-up: fade-up 1s ease-out both;
+  --animate-bob: bob 2s ease-in-out infinite;
+
+  @keyframes word-in {
+    from { opacity: 0; transform: translateY(0.4em); filter: blur(6px); }
+    to   { opacity: 1; transform: translateY(0);     filter: blur(0); }
+  }
+  @keyframes kenburns {
+    from { transform: scale(1); }
+    to   { transform: scale(1.12); }
+  }
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(24px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes bob {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(8px); }
+  }
+}
+@theme inline {
+  --font-sans: var(--font-poppins), system-ui, sans-serif;
+  --font-serif: var(--font-playfair), Georgia, serif;
+  --font-display: var(--font-playfair), Georgia, serif;
+  --font-script: var(--font-dancing), cursive;
+}
+
+/* Silver glassy logo text */
+@utility text-silver {
+  background-image: linear-gradient(
+    180deg,
+    #ffffff 0%,
+    #d9dde3 30%,
+    #8f97a3 52%,
+    #e6e9ee 74%,
+    #ffffff 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.3))
+    drop-shadow(0 2px 6px rgba(0, 0, 0, 0.55));
+}
+
+/* Dark glass bar for the header (works on white pages and over the hero) */
+@utility glass-bar {
+  background: linear-gradient(135deg, rgba(28, 20, 42, 0.82), rgba(10, 7, 16, 0.7));
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  backdrop-filter: blur(12px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 8px 32px rgba(0, 0, 0, 0.35);
+}
+
+
+html { scroll-behavior: smooth; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+/* ---------- Drinks menu page ---------- */
+
+/* --chips-top is set by DrinkChips.tsx (height of the floating header + a gap).
+   The fallbacks below are used until it runs. 3.5rem is the chip bar height. */
+.menu-chips { top: var(--chips-top, 6.5rem); }
+.menu-title { top: calc(var(--chips-top, 6.5rem) + 3.5rem + 0.5rem); }
+.menu-anchor { scroll-margin-top: calc(var(--chips-top, 6.5rem) + 3.5rem + 0.5rem); }
+
+/* One swipeable row per category.
+   --n is how many drinks are in view at once. A decimal such as 2.4 lets the
+   next card peek out, which tells people they can slide. Change the numbers
+   below to show more or fewer cards. */
+.menu-row {
+  --n: 2.4;
+  --gap: 0.75rem;
+  display: flex;
+  gap: var(--gap);
+}
+@media (min-width: 640px)  { .menu-row { --n: 3.4; --gap: 1rem; } }
+@media (min-width: 768px)  { .menu-row { --n: 4.4; } }
+@media (min-width: 1024px) { .menu-row { --n: 5; } }
+
+.menu-slide {
+  flex: 0 0 calc((100% - (var(--n) - 1) * var(--gap)) / var(--n));
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+@keyframes slide-in-left {
+  from { opacity: 0; transform: translateX(-140px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes slide-in-right {
+  from { opacity: 0; transform: translateX(90px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes drift {
+  from { transform: translateY(70px); }
+  to   { transform: translateY(-70px); }
+}
+
+/* Scroll-driven: the movement follows the scrollbar, then settles in place.
+   Browsers without support skip all of this and show everything normally. */
+@supports (animation-timeline: view()) {
+  .reveal-left {
+    animation: slide-in-left linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 55%;
+  }
+  .reveal-right {
+    animation: slide-in-right linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 55%;
+  }
+  .drift {
+    animation: drift linear both;
+    animation-timeline: view();
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal-left, .reveal-right, .drift { animation: none !important; }
+}
+/* ---------- Hero motion ---------- */
+
+/* Photo: slow pan plus zoom, easing back and forth forever */
+@keyframes hero-drift {
+  from { transform: scale(1.06) translate3d(-1.5%, 0.5%, 0); }
+  to   { transform: scale(1.14) translate3d(1.5%, -1%, 0); }
+}
+.hero-photo { animation: hero-drift 32s ease-in-out infinite alternate; }
+
+/* Stage lights: big soft glows. Only movement and fade are animated. */
+.hero-light {
+  position: absolute;
+  z-index: -15;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+.hero-light-a {
+  top: -20%; left: -15%;
+  width: 70vmax; height: 70vmax;
+  background: radial-gradient(circle at center, rgba(91, 58, 158, 0.42), transparent 62%);
+  animation: hero-light-a 22s ease-in-out infinite alternate;
+}
+.hero-light-b {
+  bottom: -25%; right: -15%;
+  width: 65vmax; height: 65vmax;
+  background: radial-gradient(circle at center, rgba(212, 162, 76, 0.24), transparent 62%);
+  animation: hero-light-b 26s ease-in-out infinite alternate;
+}
+.hero-light-c {
+  top: 15%; left: 35%;
+  width: 45vmax; height: 45vmax;
+  background: radial-gradient(circle at center, rgba(91, 58, 158, 0.26), transparent 62%);
+  animation: hero-light-c 30s ease-in-out infinite alternate;
+}
+@keyframes hero-light-a {
+  from { transform: translate3d(-8%, -4%, 0) scale(1); opacity: 0.7; }
+  to   { transform: translate3d(14%, 10%, 0) scale(1.25); opacity: 1; }
+}
+@keyframes hero-light-b {
+  from { transform: translate3d(6%, 8%, 0) scale(1.15); opacity: 0.6; }
+  to   { transform: translate3d(-14%, -8%, 0) scale(0.95); opacity: 1; }
+}
+@keyframes hero-light-c {
+  from { transform: translate3d(-10%, 6%, 0) scale(0.9); opacity: 0.5; }
+  to   { transform: translate3d(12%, -10%, 0) scale(1.2); opacity: 0.9; }
+}
+
+/* Gold sparks rising slowly */
+.hero-sparks {
+  position: absolute;
+  inset: 0;
+  z-index: -5;
+  pointer-events: none;
+}
+.hero-spark {
+  position: absolute;
+  bottom: -12px;
+  left: var(--x);
+  width: var(--s);
+  height: var(--s);
+  border-radius: 9999px;
+  background: #f0d9a8;
+  box-shadow: 0 0 8px 2px rgba(212, 162, 76, 0.55);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: hero-spark var(--t) linear var(--delay) infinite;
+}
+@keyframes hero-spark {
+  0%   { transform: translate3d(0, 0, 0); opacity: 0; }
+  12%  { opacity: 0.85; }
+  85%  { opacity: 0.5; }
+  100% { transform: translate3d(var(--drift), -90vh, 0); opacity: 0; }
+}
+/* Phones show only the first six */
+@media (max-width: 639px) {
+  .hero-spark:nth-child(n + 7) { display: none; }
+}
+
+/* Soft light sweeping across the main button every few seconds */
+.hero-shimmer { position: relative; overflow: hidden; }
+.hero-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, 0.6) 50%, transparent 70%);
+  transform: translateX(-130%);
+  animation: hero-shimmer 8s ease-in-out 3s infinite;
+}
+@keyframes hero-shimmer {
+  0%, 78% { transform: translateX(-130%); }
+  100%    { transform: translateX(130%); }
+}
+
+/* Scroll parallax: the photo moves slower than the text, and the text fades as it leaves.
+   Browsers without support show the hero as normal. */
+@keyframes hero-parallax {
+  from { transform: translate3d(0, 0, 0); }
+  to   { transform: translate3d(0, 12vh, 0); }
+}
+@keyframes hero-fade {
+  from { opacity: 1; transform: translate3d(0, 0, 0); }
+  to   { opacity: 0; transform: translate3d(0, -36px, 0); }
+}
+@supports (animation-timeline: scroll()) {
+  .hero-parallax {
+    animation: hero-parallax linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0px 90vh;
+  }
+  .hero-fade {
+    animation: hero-fade linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0px 55vh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-parallax, .hero-fade { animation: none !important; }
+}

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import RegisterForm from "@/components/RegisterForm";
 
 export const metadata: Metadata = {
@@ -14,7 +15,9 @@ export default function RegisterPage() {
       <p className="mt-2 text-bark">
         You must be 18 or older. We use your details only to process your orders.
       </p>
-      <RegisterForm />
+      <Suspense fallback={<p className="mt-8 text-bark">Loading the form...</p>}>
+        <RegisterForm />
+      </Suspense>
     </main>
   );
 }

@@ -15,7 +15,8 @@ const MAX_UNITS = 24;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export type PlaceOrderInput = {
-  lines: { id: string; qty: number }[];
+  // expectedCents is the price per item the customer saw on screen
+  lines: { id: string; qty: number; expectedCents: number }[];
   name: string;
   phone: string;
   address: string;
@@ -24,9 +25,18 @@ export type PlaceOrderInput = {
   idempotencyKey: string;
 };
 
+export type PriceChange = {
+  id: string;
+  name: string;
+  fromCents: number | null; // what the customer saw (null if it was not sent)
+  toCents: number; // what it costs right now
+  wasCents: number | null; // full price, only while discounted
+  special: string | null; // the "Save R..." tag, only while discounted
+};
+
 export type PlaceOrderResult =
-  | { ok: true; ref: string }
-  | { ok: false; error: string };
+  | { ok: true; ref: string; totalCents: number }
+  | { ok: false; error: string; priceChanges?: PriceChange[] };
 
 function fail(error: string): PlaceOrderResult {
   return { ok: false, error };
@@ -81,6 +91,7 @@ export async function placeOrder(
   const products = new Map((await getProducts()).map((p) => [p.id, p]));
   const seen = new Set<string>();
   const items = [];
+  const changes: PriceChange[] = [];
   let units = 0;
 
   for (const line of lines) {
@@ -93,6 +104,21 @@ export async function placeOrder(
     }
     seen.add(product.id);
     units += line.qty;
+
+    // The price must be what the customer saw. If a discount ended (or the
+    // admin changed the price) while they were on this page, it will differ.
+    const expected = Number.isInteger(line.expectedCents) ? line.expectedCents : null;
+    if (expected !== product.price) {
+      changes.push({
+        id: product.id,
+        name: product.name,
+        fromCents: expected,
+        toCents: product.price,
+        wasCents: product.wasPrice ?? null,
+        special: product.special ?? null,
+      });
+    }
+
     items.push({
       product_id: product.id,
       product_name: `${product.name} ${product.size}`.slice(0, 200),
@@ -103,6 +129,16 @@ export async function placeOrder(
 
   if (units > MAX_UNITS) {
     return fail(`You can order up to ${MAX_UNITS} items.`);
+  }
+
+  // Nothing is saved when a price moved: the customer reviews and confirms again
+  if (changes.length > 0) {
+    return {
+      ok: false,
+      error:
+        "Some prices changed while you were on this page. Please check the new prices and place your order again.",
+      priceChanges: changes,
+    };
   }
 
   // 6. Save the order and its items together
@@ -123,7 +159,8 @@ export async function placeOrder(
     return fail("We could not place your order. Please try again.");
   }
 
-  return { ok: true, ref: String(ref) };
+  const totalCents = items.reduce((sum, item) => sum + item.unit_price_cents * item.qty, 0);
+  return { ok: true, ref: String(ref), totalCents };
 }
 
 export async function getCheckoutDefaults() {

@@ -8,9 +8,14 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { getCheckoutDefaults, placeOrder } from "@/app/checkout/actions";
+import {
+  getCheckoutDefaults,
+  placeOrder,
+  type PriceChange,
+} from "@/app/checkout/actions";
 import { useCart } from "@/lib/cart";
 import { formatPrice } from "@/lib/format";
+import { formatPhoneInput } from "@/lib/phone";
 import type { Product } from "@/lib/types";
 import {
   validateName,
@@ -22,6 +27,9 @@ import { getTradingStatus, type TradingStatus } from "@/lib/hours";
 
 const noopSubscribe = () => () => {};
 const MAX_UNITS = 24; // must match actions.ts and the database
+
+// A price the server told us is newer than the page's product list
+type Fresh = { price: number; wasPrice?: number; special?: string };
 
 type Fields = {
   name: string;
@@ -153,7 +161,11 @@ export default function CheckoutForm({ products }: { products: Product[] }) {
   const [status, setStatus] = useState<TradingStatus>(() => getTradingStatus());
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState("");
-  const [placedRef, setPlacedRef] = useState("");
+  const [placed, setPlaced] = useState<{ ref: string; totalCents: number } | null>(null);
+  // Prices the server says are newer than this page's list, and what changed
+  const [fresh, setFresh] = useState<Record<string, Fresh>>({});
+  const [priceChanges, setPriceChanges] = useState<PriceChange[]>([]);
+  const noticeRef = useRef<HTMLDivElement>(null);
   // One key per order, so a repeated submit can't create a second order
   const orderKey = useRef({ signature: "", key: "" });
 
@@ -170,15 +182,33 @@ export default function CheckoutForm({ products }: { products: Product[] }) {
         setValues((v) => ({
           ...v,
           name: v.name || d.name,
-          phone: v.phone || d.phone,
+          phone: v.phone || formatPhoneInput(d.phone),
         }))
       )
       .catch(() => {});
   }, []);
 
+  // When prices change, bring the notice into view (it sits above the button)
+  useEffect(() => {
+    if (priceChanges.length > 0) {
+      noticeRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+    }
+  }, [priceChanges]);
+
   const byId = useMemo(
-    () => new Map(products.map((product) => [product.id, product])),
-    [products]
+    () =>
+      new Map<string, Product>(
+        products.map((product) => {
+          const f = fresh[product.id];
+          return [
+            product.id,
+            f
+              ? { ...product, price: f.price, wasPrice: f.wasPrice, special: f.special }
+              : product,
+          ] as [string, Product];
+        })
+      ),
+    [products, fresh]
   );
 
   const rows = useMemo(
@@ -241,9 +271,16 @@ export default function CheckoutForm({ products }: { products: Product[] }) {
     }
 
     setSubmitting(true);
+    setPriceChanges([]);
     try {
       const result = await placeOrder({
-        lines: lines.map(({ id, qty }) => ({ id, qty })),
+        // expectedCents is the price on screen right now, so the server can
+        // tell if it moved (for example, a discount ended) before saving
+        lines: lines.map(({ id, qty }) => ({
+          id,
+          qty,
+          expectedCents: byId.get(id)?.price ?? -1,
+        })),
         name: values.name,
         phone: values.phone,
         address: values.address,
@@ -251,9 +288,25 @@ export default function CheckoutForm({ products }: { products: Product[] }) {
         confirmedAdult: values.confirm,
         idempotencyKey: orderKey.current.key,
       });
+
       if (result.ok) {
-        setPlacedRef(result.ref);
+        setPlaced({ ref: result.ref, totalCents: result.totalCents });
         clear();
+      } else if (result.priceChanges && result.priceChanges.length > 0) {
+        const changes = result.priceChanges;
+        // Show the new prices; nothing was saved, so the customer confirms again
+        setFresh((prev) => {
+          const next = { ...prev };
+          for (const c of changes) {
+            next[c.id] = {
+              price: c.toCents,
+              wasPrice: c.wasCents ?? undefined,
+              special: c.special ?? undefined,
+            };
+          }
+          return next;
+        });
+        setPriceChanges(changes);
       } else {
         setServerError(result.error);
       }
@@ -269,12 +322,16 @@ export default function CheckoutForm({ products }: { products: Product[] }) {
   }
 
   // Must come before the empty-cart check, because the cart is now empty
-  if (placedRef) {
+  if (placed) {
     return (
       <div role="status" className="mt-8 rounded-xl border border-gold/40 bg-cream p-8 text-center">
         <p className="font-serif text-2xl text-forest">Order received</p>
         <p className="mt-2 text-ink">
-          Your order number is <strong>{placedRef}</strong>.
+          Your order number is <strong>{placed.ref}</strong>.
+        </p>
+        <p className="mt-2 text-ink">
+          Items total: <strong>{formatPrice(placed.totalCents)}</strong>{" "}
+          <span className="text-bark">(delivery not included)</span>
         </p>
         <p className="mt-2 text-bark">Nothing has been charged.</p>
         <Link href="/drinks" className="mt-6 inline-block text-forest underline">
@@ -334,7 +391,7 @@ export default function CheckoutForm({ products }: { products: Product[] }) {
           label="Cellphone number"
           hint="The driver will call this number."
           value={values.phone}
-          onChange={(v) => update("phone", v)}
+          onChange={(v) => update("phone", formatPhoneInput(v))}
           onBlur={() => touch("phone")}
           error={shown("phone")}
           type="tel"
@@ -396,6 +453,35 @@ export default function CheckoutForm({ products }: { products: Product[] }) {
           )}
         </div>
 
+        {priceChanges.length > 0 && (
+          <div
+            ref={noticeRef}
+            role="alert"
+            className="rounded-lg border border-gold bg-white p-3 text-sm text-ink"
+          >
+            <p className="font-semibold">Some prices changed while you were on this page.</p>
+            <ul className="mt-2 space-y-1">
+              {priceChanges.map((c) => (
+                <li key={c.id} className="flex justify-between gap-3">
+                  <span>{c.name}</span>
+                  <span className="shrink-0 font-semibold">
+                    {c.fromCents !== null && (
+                      <span className="mr-2 font-normal text-bark line-through">
+                        {formatPrice(c.fromCents)}
+                      </span>
+                    )}
+                    {formatPrice(c.toCents)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2">
+              Your total is now <strong>{formatPrice(totalCents)}</strong>. Press Place order
+              again to confirm it.
+            </p>
+          </div>
+        )}
+
         {(serverError || tooMany) && (
           <p role="alert" className="rounded-lg border border-red-700 bg-white p-3 text-sm text-red-700">
             {tooMany
@@ -425,7 +511,7 @@ export default function CheckoutForm({ products }: { products: Product[] }) {
             product ? (
               <li key={line.id} className="flex justify-between gap-3">
                 <span className="text-bark">
-                  {product.name} × {line.qty}
+                  {product.name} &times; {line.qty}
                 </span>
                 <span className="shrink-0 font-semibold text-ink">
                   {formatPrice(product.price * line.qty)}

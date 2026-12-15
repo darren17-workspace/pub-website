@@ -10,12 +10,16 @@ import { useAuth } from "@/lib/useAuth";
 
 export default function Header() {
   const [open, setOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
+  const [hidden, setHidden] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const auth = useAuth();
 
   // Panel is only ever open for a signed-in person
   const drawerOpen = profileOpen && auth.status === "signedIn";
+
+  // The bar slides away when scrolling down and comes straight back when scrolling up.
+  // It never hides while the mobile menu or the profile panel is open.
+  const hide = hidden && !open && !drawerOpen;
 
   const openProfile = useCallback(() => {
     setOpen(false); // close the mobile menu first
@@ -24,10 +28,14 @@ export default function Header() {
   const closeProfile = useCallback(() => setProfileOpen(false), []);
 
   useEffect(() => {
+    let last = window.scrollY;
     function onScroll() {
-      setScrolled(window.scrollY > 20);
+      const y = window.scrollY;
+      if (y <= 10) setHidden(false);
+      else if (y > last) setHidden(true);
+      else if (y < last) setHidden(false);
+      last = y;
     }
-    onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
@@ -43,12 +51,13 @@ export default function Header() {
   }, [open]);
 
   return (
-    <header className="sticky top-0 z-50 text-white">
+    <header
+      className={`sticky top-0 z-50 text-white ${hide ? "pointer-events-none" : ""}`}
+      onFocusCapture={() => setHidden(false)}
+    >
       <div
-        className={`relative overflow-hidden transition-[margin,transform,border-radius,box-shadow,background-color] duration-300 motion-reduce:transition-none ${
-          scrolled
-            ? "mx-3 translate-y-3 rounded-2xl border border-white/15 bg-ink/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_12px_32px_-12px_rgba(0,0,0,0.7)] backdrop-blur-md backdrop-saturate-150 sm:mx-6"
-            : "mx-0 translate-y-0 rounded-none border-b border-white/10 bg-ink"
+        className={`relative overflow-hidden border-b border-white/10 bg-ink transition-transform duration-200 motion-reduce:transition-none ${
+          hide ? "-translate-y-full" : "translate-y-0"
         }`}
       >
         <div className="relative mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
@@ -79,7 +88,7 @@ export default function Header() {
               aria-expanded={open}
               aria-controls="mobile-menu"
             >
-              {open ? "✕" : "☰"}
+              {open ? "\u2715" : "\u2630"}
             </button>
           </div>
         </div>

@@ -1,0 +1,85 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef } from "react";
+
+export default function Hero() {
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+
+    // Jump to the final frame (the finished glass) instead of playing.
+    const showLastFrame = () => {
+      const jump = () => {
+        if (Number.isFinite(video.duration) && video.duration > 0) {
+          video.currentTime = Math.max(video.duration - 0.05, 0);
+        }
+      };
+      if (video.readyState >= 1) jump();
+      else video.addEventListener("loadedmetadata", jump, { once: true });
+    };
+
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) {
+      showLastFrame();
+      return;
+    }
+
+    video.muted = true;
+    video.play().catch(showLastFrame);
+  }, []);
+
+  return (
+    <section className="relative flex min-h-[70svh] flex-col justify-center overflow-hidden bg-ink md:block md:min-h-0 md:h-[min(56.25vw,100svh)]">
+      <h1 className="sr-only">
+        Mzansi Kwa Bobo&apos;s Pub: where Mzansi comes for good vibes, cold drinks, live music and
+        unforgettable nights
+      </h1>
+
+      <video
+        ref={videoRef}
+        className="hero-video block aspect-video w-full md:absolute md:inset-0 md:h-full md:object-cover"
+        muted
+        playsInline
+        preload="auto"
+        aria-hidden="true"
+        tabIndex={-1}
+        disablePictureInPicture
+      >
+        <source src="/videos/bobos-pub-hero.mp4" type="video/mp4" />
+      </video>
+
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 hidden h-1/4 bg-gradient-to-t from-ink/70 to-transparent md:block" />
+
+      <div
+        className="animate-fade-up relative z-10 flex flex-col items-center justify-center gap-4 px-6 py-8 sm:flex-row md:absolute md:bottom-[11%] md:left-[6.5%] md:justify-start md:p-0"
+        style={{ animationDelay: "0.4s" }}
+      >
+        <Link
+          href="/events"
+          className="w-full rounded-full bg-gold px-8 py-3.5 text-center text-sm font-semibold tracking-wide text-ink transition hover:bg-gold-soft sm:w-auto"
+        >
+          See Upcoming Events
+        </Link>
+        <Link
+          href="/drinks"
+          className="w-full rounded-full border border-white/40 px-8 py-3.5 text-center text-sm font-semibold tracking-wide text-white transition hover:border-gold hover:text-gold sm:w-auto"
+        >
+          Browse Drinks
+        </Link>
+      </div>
+
+      <a
+        href="#events"
+        aria-label="Scroll to events"
+        className="absolute bottom-6 left-1/2 hidden -translate-x-1/2 animate-bob text-white/70 transition hover:text-gold md:block"
+      >
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+          <path d="M6 9l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </a>
+    </section>
+  );
+}

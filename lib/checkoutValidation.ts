@@ -26,7 +26,7 @@ export function validatePhone(input: string): FieldResult {
   else if (digits.startsWith("27") && digits.length === 11) digits = "0" + digits.slice(2);
 
   if (!/^0[6-8]\d{8}$/.test(digits)) {
-    return { ok: false, error: "Enter a valid SA cellphone number, e.g. 071 234 5678." };
+    return { ok: false, error: "Enter a valid number." };
   }
   return { ok: true, value: digits };
 }

@@ -18,15 +18,14 @@ export default function DrinksMenu({ groups }: { groups: DrinkGroup[] }) {
     <div className="bg-ink bg-[radial-gradient(60rem_28rem_at_50%_0%,rgba(91,58,158,0.22),transparent_70%)]">
       <DrinkChips chips={groups.map(({ slug, name }) => ({ slug, name }))} />
 
-      {/* overflow-x-clip stops the slide-in from ever causing sideways scrolling,
-          and (unlike overflow-hidden) it does not break the sticky titles */}
-      <div id="menu" className="menu-anchor overflow-x-clip pb-20">
+      {/* overflow-x-clip stops the slide-in from ever causing sideways scrolling */}
+      <div id="menu" className="scroll-mt-20 overflow-x-clip pb-20">
         {groups.map((group, g) => (
           <section
             key={group.slug}
             id={group.slug}
             aria-labelledby={`${group.slug}-heading`}
-            className="menu-anchor relative isolate py-10 md:py-14"
+            className="relative isolate scroll-mt-20 py-10 md:py-14"
           >
             {/* Giant outlined word behind the section, drifting slower than the cards */}
             <span
@@ -41,7 +40,7 @@ export default function DrinksMenu({ groups }: { groups: DrinkGroup[] }) {
             </span>
 
             <div className="mx-auto max-w-6xl px-4 sm:px-6">
-              <div className="menu-title z-20 py-2 md:sticky md:rounded-2xl md:border md:border-gold/20 md:bg-ink/85 md:px-5 md:backdrop-blur-md">
+              <div className="py-2 md:rounded-2xl md:border md:border-gold/20 md:bg-ink/85 md:px-5">
                 <div className="reveal-left flex items-baseline gap-4">
                   <span className="font-serif text-lg text-gold/80 italic">
                     {String(g + 1).padStart(2, "0")}

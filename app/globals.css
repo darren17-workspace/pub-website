@@ -142,3 +142,13 @@ html { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) {
   .reveal-left, .reveal-right, .drift { animation: none !important; }
 }
+
+/* ---------- Hero video ---------- */
+
+/* Phones: soften the top and bottom edges so the video blends into the page */
+@media (max-width: 767px) {
+  .hero-video {
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 12%, #000 88%, transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0, #000 12%, #000 88%, transparent 100%);
+  }
+}

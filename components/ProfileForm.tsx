@@ -4,6 +4,7 @@
 import { useMemo, useState } from "react";
 import FormField from "@/components/FormField";
 import { validateName, validatePhone } from "@/lib/checkoutValidation";
+import { formatPhoneInput } from "@/lib/phone";
 
 type Profile = {
   firstName: string;
@@ -60,7 +61,7 @@ export default function ProfileForm({ initial }: { initial: Profile }) {
   const [values, setValues] = useState<Record<Key, string>>({
     firstName: initial.firstName,
     surname: initial.surname,
-    phone: initial.phone,
+    phone: formatPhoneInput(initial.phone),
   });
   const [touched, setTouched] = useState<Partial<Record<Key, boolean>>>({});
   const [done, setDone] = useState(false);
@@ -127,7 +128,7 @@ export default function ProfileForm({ initial }: { initial: Profile }) {
         label="Cellphone number"
         hint="The driver will call this number."
         value={values.phone}
-        onChange={(v) => update("phone", v)}
+        onChange={(v) => update("phone", formatPhoneInput(v))}
         onBlur={() => touch("phone")}
         error={shown("phone")}
         type="tel"

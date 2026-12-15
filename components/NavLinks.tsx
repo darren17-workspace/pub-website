@@ -12,7 +12,9 @@ const links = [
 ];
 
 function isActive(pathname: string, href: string) {
-  return href === "/" ? pathname === "/" : pathname.startsWith(href);
+  return href === "/"
+    ? pathname === "/"
+    : pathname === href || pathname.startsWith(`${href}/`);
 }
 
 type Props = {
@@ -50,7 +52,7 @@ function List({ pathname, variant, onNavigate }: Props & { pathname: string }) {
   }
 
   return (
-    <>
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
       {links.map((link) => {
         const active = isActive(pathname, link.href);
         return (
@@ -59,7 +61,7 @@ function List({ pathname, variant, onNavigate }: Props & { pathname: string }) {
             href={link.href}
             onClick={onNavigate}
             aria-current={active ? "page" : undefined}
-            className={`font-semibold ${
+            className={`py-2 font-semibold ${
               active ? "text-gold" : "text-white/90 hover:text-gold"
             }`}
           >
@@ -67,7 +69,7 @@ function List({ pathname, variant, onNavigate }: Props & { pathname: string }) {
           </Link>
         );
       })}
-    </>
+    </div>
   );
 }
 

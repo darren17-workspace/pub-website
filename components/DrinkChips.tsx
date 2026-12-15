@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect } from "react";
 
 export type Chip = { slug: string; name: string };
 
@@ -28,25 +28,6 @@ function go(event: React.MouseEvent<HTMLAnchorElement>, id: string) {
 }
 
 export default function DrinkChips({ chips }: { chips: Chip[] }) {
-  const [active, setActive] = useState("");
-  const listRef = useRef<HTMLUListElement>(null);
-
-  // Measure the floating header so the bar sits right underneath it
-  useEffect(() => {
-    const root = document.documentElement;
-    function measure() {
-      const header = document.querySelector("header");
-      const height = header ? header.getBoundingClientRect().height : 84;
-      root.style.setProperty("--chips-top", `${Math.round(height + 20)}px`);
-    }
-    measure();
-    window.addEventListener("resize", measure);
-    return () => {
-      window.removeEventListener("resize", measure);
-      root.style.removeProperty("--chips-top");
-    };
-  }, []);
-
   // Arriving from a link such as /drinks#beer (home page tile, old address,
   // "Back to all drinks"): jump to that row, then clear the #hash from the
   // address so Back restores where you were, not this jump.
@@ -67,70 +48,11 @@ export default function DrinkChips({ chips }: { chips: Chip[] }) {
     return () => cancelAnimationFrame(frame);
   }, [chips]);
 
-  // Scroll-spy: the last section whose top has passed the line is the current one
-  useEffect(() => {
-    let frame = 0;
-
-    function update() {
-      frame = 0;
-      const top = parseFloat(
-        getComputedStyle(document.documentElement).getPropertyValue("--chips-top")
-      );
-      const line = (Number.isFinite(top) ? top : 104) + 56 + 90;
-
-      let current = "";
-      for (const chip of chips) {
-        const el = document.getElementById(chip.slug);
-        if (el && el.getBoundingClientRect().top <= line) current = chip.slug;
-      }
-      const atEnd =
-        window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
-      if (atEnd && chips.length > 0) current = chips[chips.length - 1].slug;
-
-      setActive(current);
-    }
-
-    function onScroll() {
-      if (!frame) frame = requestAnimationFrame(update);
-    }
-
-    frame = requestAnimationFrame(update);
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
-    return () => {
-      if (frame) cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
-    };
-  }, [chips]);
-
-  // Keep the lit chip in view when the row scrolls sideways (phones)
-  useEffect(() => {
-    const list = listRef.current;
-    const chip = list?.querySelector<HTMLElement>('[aria-current="true"]');
-    if (!list || !chip) return;
-    list.scrollTo({
-      left: chip.offsetLeft - (list.clientWidth - chip.clientWidth) / 2,
-      behavior: "smooth",
-    });
-  }, [active]);
-
   return (
-    <nav
-      aria-label="Drink types"
-      className="menu-chips sticky z-30 border-y border-gold/15 bg-ink/85 backdrop-blur-md"
-    >
-      <ul
-        ref={listRef}
-        className="relative mx-auto flex h-14 max-w-6xl items-center gap-2 overflow-x-auto px-4 sm:px-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-      >
+    <nav aria-label="Drink types" className="border-y border-gold/15 bg-ink/85">
+      <ul className="relative mx-auto flex h-14 max-w-6xl items-center gap-2 overflow-x-auto px-4 sm:px-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <li className="shrink-0">
-          <a
-            href="#menu"
-            onClick={(e) => go(e, "menu")}
-            aria-current={active === "" ? "true" : undefined}
-            className={`${base} ${active === "" ? on : off}`}
-          >
+          <a href="#menu" onClick={(e) => go(e, "menu")} className={`${base} ${on}`}>
             All
           </a>
         </li>
@@ -139,8 +61,7 @@ export default function DrinkChips({ chips }: { chips: Chip[] }) {
             <a
               href={`#${chip.slug}`}
               onClick={(e) => go(e, chip.slug)}
-              aria-current={active === chip.slug ? "true" : undefined}
-              className={`${base} ${active === chip.slug ? on : off}`}
+              className={`${base} ${off}`}
             >
               {chip.name}
             </a>
