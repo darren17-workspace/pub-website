@@ -99,7 +99,7 @@ html { scroll-behavior: smooth; }
 }
 @media (min-width: 640px)  { .menu-row { --n: 3.4; --gap: 1rem; } }
 @media (min-width: 768px)  { .menu-row { --n: 4.4; } }
-@media (min-width: 1024px) { .menu-row { --n: 5; } }
+@media (min-width: 1024px) { .menu-row { --n: 6.4; } }
 
 .menu-slide {
   flex: 0 0 calc((100% - (var(--n) - 1) * var(--gap)) / var(--n));

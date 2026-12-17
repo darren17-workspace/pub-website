@@ -5,9 +5,9 @@ import { useEffect } from "react";
 export type Chip = { slug: string; name: string };
 
 const base =
-  "block whitespace-nowrap rounded-full border px-4 py-2 text-sm font-semibold transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold";
-const on = "border-gold bg-gold text-ink";
-const off = "border-gold/35 text-white/80 hover:border-gold hover:text-gold";
+  "block whitespace-nowrap rounded-full border px-4 py-2 text-sm font-semibold transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest";
+const on = "border-forest bg-forest text-cream";
+const off = "border-gold/60 text-forest hover:border-forest hover:bg-forest/5";
 
 function scrollToId(id: string, smooth: boolean) {
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -49,7 +49,7 @@ export default function DrinkChips({ chips }: { chips: Chip[] }) {
   }, [chips]);
 
   return (
-    <nav aria-label="Drink types" className="border-y border-gold/15 bg-ink/85">
+    <nav aria-label="Drink types" className="border-y border-gold/40 bg-cream">
       <ul className="relative mx-auto flex h-14 max-w-6xl items-center gap-2 overflow-x-auto px-4 sm:px-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <li className="shrink-0">
           <a href="#menu" onClick={(e) => go(e, "menu")} className={`${base} ${on}`}>

@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-const PHOTO_MS = 8000; // how long the photo slide stays before looping back to the video
+const PHOTO_MS = 5000; // how long the photo slide stays before looping back to the video
 const SLIDE_MS = 700; // slide movement time (matches duration-700 below)
 
 export default function Hero() {
@@ -135,7 +135,7 @@ export default function Hero() {
             <p className="mt-4 text-base text-white/90 drop-shadow-[0_1px_8px_rgba(0,0,0,0.7)] sm:text-lg">
               Cold drinks, heavy grooves, and proper kasi hospitality.
             </p>
-            <p className="mt-3 font-display text-xl italic text-gold-soft">Pull up to Kwa Bobo&rsquo;s</p>
+            <p className="mt-3 font-display text-xl italic text-gold-soft">Pull up to Kwa Bobo&rsquo;s Pub</p>
           </div>
         </div>
 

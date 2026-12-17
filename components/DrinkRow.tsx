@@ -11,13 +11,13 @@ type Props = {
 const MEMORY = "drink-row-";
 
 const arrow =
-  "absolute top-[36%] z-20 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-gold/60 bg-ink/85 text-gold shadow-lg backdrop-blur-md transition duration-300 hover:bg-gold hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold disabled:pointer-events-none disabled:opacity-0 sm:h-11 sm:w-11";
+  "absolute top-[28%] z-20 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-gold/60 bg-ink/85 text-gold shadow-lg backdrop-blur-md transition duration-300 hover:bg-gold hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold disabled:pointer-events-none disabled:opacity-0 sm:h-9 sm:w-9";
 
 function Chevron({ flip }: { flip?: boolean }) {
   return (
     <svg
-      width="20"
-      height="20"
+      width="18"
+      height="18"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -130,7 +130,7 @@ export default function DrinkRow({ id, label, children }: Props) {
         ref={listRef}
         role="list"
         aria-label={label}
-        className="menu-row -mx-4 snap-x snap-mandatory overflow-x-auto scroll-pl-4 px-4 pt-3 pb-6 sm:-mx-6 sm:scroll-pl-6 sm:px-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="menu-row -mx-4 snap-x snap-mandatory overflow-x-auto scroll-pl-4 px-4 pt-2 pb-4 sm:-mx-6 sm:scroll-pl-6 sm:px-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {children}
       </ul>
